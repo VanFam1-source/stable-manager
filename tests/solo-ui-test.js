@@ -74,7 +74,7 @@ await click('#menu');
 await page.fill('#code', code.slice(0, -1) + (code.endsWith('0') ? '1' : '0'));
 await click('#add');
 const err = await page.textContent('#err');
-if (!/typo|changed|not/i.test(err)) fail(`a damaged code was not rejected: "${err}"`);
+if (!err.trim() || (await page.evaluate(() => window.__solo.stable.horses.length)) !== 0) fail(`a damaged code was not rejected: "${err}"`);
 await page.fill('#code', code.toLowerCase());
 await click('#add');
 const back = await page.evaluate(() => window.__solo.stable.horses[0]);
