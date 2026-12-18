@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Stable Manager · Horse viewer</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #9cc3e6; font: 15px/1.3 system-ui, sans-serif; overflow: hidden; }
+  canvas { display: block; width: 100%; height: 100%; touch-action: none; }
+  #ui { position: fixed; left: 0; right: 0; bottom: 0; padding: 10px; display: flex; flex-wrap: wrap; gap: 8px; justify-content: center;
+        background: linear-gradient(transparent, rgba(0,0,0,.45)); }
+  button { font: inherit; padding: 8px 14px; border-radius: 18px; border: 0; background: #fff; color: #222; cursor: pointer; }
+  button.on { background: #1d3b6a; color: #fff; }
+  .sw { width: 34px; height: 34px; padding: 0; border: 2px solid #fff; }
+  #msg { position: fixed; top: 10px; left: 0; right: 0; text-align: center; color: #123; }
+</style>
+<script type="importmap">
+{ "imports": { "three": "../vendor/three/three.module.js", "three/addons/": "../vendor/three/addons/" } }
+</script>
+</head>
+<body>
+<canvas id="view"></canvas>
+<div id="msg">Loading horse…</div>
+<div id="ui"><span id="clips"></span><span id="coats"></span></div>
+<script type="module" src="viewer.js"></script>
+</body>
+</html>

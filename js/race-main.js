@@ -53,7 +53,6 @@ function newRace(s) {
   resultsShown = false; $('results').hidden = true;
   world.userData.gate.visible = true;
   director.reset();
-  for (const v of views) v.action.time = (v.idx * 0.37) % v.clipDuration;
   const u = new URL(location.href); u.searchParams.set('seed', seed); history.replaceState(null, '', u);
 }
 
@@ -79,11 +78,7 @@ function syncViews(dt) {
     v.group.rotation.y = Math.atan2(p.hx, p.hz);
     v.group.rotation.z = p.curve ? -0.05 * Math.min(1, r.speed / 15) : 0; // lean into the turn
     // Leg speed follows ground speed; standing horses idle in the first frame.
-    v.action.timeScale = r.speed > 0.5 ? (r.speed / ART.strideLength) * v.clipDuration / ART.clipStrides : 0;
-    v.mixer.update(dt);
-    const phase = (v.action.time / v.clipDuration) * Math.PI * 2 * ART.clipStrides;
-    v.jockey.position.y = 1.28 + Math.sin(phase * 2) * 0.035 * Math.min(1, r.speed / 10);
-    v.jockey.rotation.x = Math.sin(phase * 2 + 1) * 0.04;
+    v.update(r.speed, dt);
     if (r.speed > 6 && Math.random() < dt * r.speed * 0.9) dust.emit(p.x, p.z, p.hx, p.hz, r.speed);
   }
   dust.update(dt);
@@ -159,7 +154,7 @@ window.__race = {
 };
 
 (async () => {
-  const base = await loadHorseModel('../assets/models/horse.glb');
+  const base = await loadHorseModel('../assets/models/racehorse.glb');
   views = HORSES.map((h, i) => { const v = createHorseView(base, h, i); scene.add(v.group); return v; });
   newRace(seed);
   $('loading').remove();

@@ -1,0 +1,18 @@
+# Racehorse build scripts
+
+Rebuilds `assets/models/racehorse.glb` from the CC0 source in Blender (tested with 5.3). Nothing here runs in the game.
+
+1. Download `riggedHorse.blend` from https://opengameart.org/content/rigged-horse (CC0) into `downloads/oga/`.
+2. Textures: `Blender -b --disable-autoexec downloads/oga/riggedHorse.blend --python tools/horse/prep_textures.py` (writes `tex/`).
+3. Model: `Blender -b --disable-autoexec downloads/oga/riggedHorse.blend --python tools/horse/build_horse.py -- out/horse.glb`.
+4. Preview renders: `Blender -b --python tools/horse/render_sheet.py -- out/horse.glb renders gallop 8 side`, then `python3 tools/horse/sheet.py renders sheet.png`.
+
+`tex/` and `out/` resolve next to the folder holding these scripts (I ran them from a scratch `horse-lab/scripts/` folder). Gait timing and leg swing live in `gaits.py`.
+Reshape amounts can be overridden with env vars: `LEG_STRETCH`, `LEG_SLIM`, `BODY_W`, `HEAD`, `NECK_W` (or `NO_RESHAPE=1`).
+
+## What the GLB holds
+- One skinned mesh, 3 materials: `Coat` (grey texture x colour factor), `ManeTail` (alpha texture x colour factor), `Eye`.
+- Skeleton root `Root` at the hip. Faces +Z, +Y up, metres, hooves on y = 0, about 1.6 m at the withers.
+- Clips (loop, in place, no root travel): `idle` 3.0 s, `walk` 1.1 s, `trot` 0.7 s, `canter` 0.6 s, `gallop` 0.44 s.
+- Recolour: set `Coat.color` and `ManeTail.color`. `viewer/viewer.js` `tintCoat()` keeps pale texels white for markings.
+- Give `ManeTail` `alphaTest` about 0.4 and `side: DoubleSide`.
