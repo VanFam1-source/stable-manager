@@ -1,38 +1,32 @@
-// Horse + jockey visuals. One licensed gallop model, recoloured per horse.
+// Horse + jockey visuals. One skinned racehorse (built in Blender from a CC0 base),
+// cloned and recoloured per horse, blending idle, walk, trot, canter and gallop by speed.
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
+import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
 import { ART, CLOTH } from './data.js';
 import { numberTexture, silksTexture, dustSprite } from './textures.js';
 
 export async function loadHorseModel(url) {
   const gltf = await new GLTFLoader().loadAsync(url);
-  let mesh = null;
-  gltf.scene.traverse((o) => { if (o.isMesh && !mesh) mesh = o; });
-  // The source is faceted (no normals). Weld shared corners and compute smooth normals.
-  const g = mesh.geometry;
-  g.deleteAttribute('uv');
-  const welded = mergeVertices(g, 1e-3);
-  welded.computeVertexNormals();
-  mesh.geometry = welded;
-  return { mesh, clip: gltf.animations[0] };
+  const clips = {};
+  for (const c of gltf.animations) clips[c.name] = c;
+  return { scene: gltf.scene, clips };
 }
 
-// The model's vertex colours use six tones. Map each tone to a per-horse role.
-// Body tone -> coat, light tone -> face/muzzle, dark tones -> mane, tail, hooves.
-function recolour(geo, h) {
-  const src = geo.getAttribute('color');
-  const out = new Float32Array(src.count * 3);
-  const coat = new THREE.Color(h.coat), mane = new THREE.Color(h.mane), face = new THREE.Color(h.face);
-  const c = new THREE.Color();
-  for (let i = 0; i < src.count; i++) {
-    const r = src.getX(i), g = src.getY(i);
-    if (r > 0.45) c.copy(face);           // (0.52,0.28,0.15) muzzle and face
-    else if (r > 0.3) c.copy(coat);       // (0.38,0.11,0.04) body
-    else c.copy(mane).lerp(coat, g > 0.03 ? 0.25 : 0); // the dark tones
-    out[i * 3] = c.r; out[i * 3 + 1] = c.g; out[i * 3 + 2] = c.b;
-  }
-  geo.setAttribute('color', new THREE.BufferAttribute(out, 3));
+// Multiply the grey coat texture by the coat colour, but keep pale texels (blaze, socks) white.
+// Same patch as viewer/viewer.js tintCoat().
+function tintCoat(material, hex) {
+  material.color.set(hex);
+  material.onBeforeCompile = (sh) => {
+    sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', `
+      #ifdef USE_MAP
+        vec4 sampledDiffuseColor = texture2D( map, vMapUv );
+        float marking = smoothstep( 0.78, 0.92, sampledDiffuseColor.r );
+        diffuseColor.rgb = mix( diffuseColor.rgb * sampledDiffuseColor.rgb, sampledDiffuseColor.rgb, marking );
+      #endif`);
+  };
+  material.customProgramCacheKey = () => 'coat-tint';
+  material.needsUpdate = true;
 }
 
 function buildJockey(h, idx) {
@@ -69,37 +63,76 @@ function buildJockey(h, idx) {
 
 export function createHorseView(base, h, idx) {
   const group = new THREE.Group();
-  const geo = base.mesh.geometry.clone();
-  recolour(geo, h);
-  // A groomed coat: soft sheen plus a faint clear coat catching the sky.
-  const mat = new THREE.MeshPhysicalMaterial({
-    vertexColors: true, roughness: 0.5, metalness: 0.0,
-    sheen: 0.25, sheenRoughness: 0.5, sheenColor: new THREE.Color(h.coat).lerp(new THREE.Color('#ffffff'), 0.25),
-    clearcoat: 0.12, clearcoatRoughness: 0.5,
+  const model = cloneSkinned(base.scene);
+  let back = null;
+  model.traverse((o) => {
+    if (o.isBone && o.name === 'Back') back = o;
+    if (!o.isMesh) return;
+    o.castShadow = true;
+    o.frustumCulled = false; // skinned bounds don't follow the animation
+    const mats = [].concat(o.material).map((m) => {
+      const c = m.clone();
+      if (c.name === 'Coat') { tintCoat(c, h.coat); c.roughness = 0.55; }
+      if (c.name === 'ManeTail') { c.color.set(h.mane); c.alphaTest = 0.4; c.transparent = false; c.side = THREE.DoubleSide; }
+      return c;
+    });
+    o.material = Array.isArray(o.material) ? mats : mats[0];
   });
-  const mesh = new THREE.Mesh(geo, mat);
-  mesh.morphTargetInfluences = base.mesh.morphTargetInfluences.slice();
-  mesh.morphTargetDictionary = base.mesh.morphTargetDictionary;
-  mesh.castShadow = true;
-  mesh.scale.setScalar(ART.horseScale);
-  group.add(mesh);
+  group.add(model);
 
-  const mixer = new THREE.AnimationMixer(mesh);
-  const action = mixer.clipAction(base.clip);
-  action.play();
-  action.time = (idx * 0.37) % base.clip.duration; // stagger strides so legs don't move in sync
+  // One action per gait; weights are set every frame from ground speed.
+  const mixer = new THREE.AnimationMixer(model);
+  const gaits = ART.gaits.map((g) => {
+    const action = mixer.clipAction(base.clips[g.clip]);
+    action.play(); action.setEffectiveWeight(0);
+    action.time = ((idx * 0.37) % 1) * action.getClip().duration; // stagger so legs aren't in sync
+    return { ...g, action, duration: action.getClip().duration };
+  });
 
   // Saddle cloth with the post number, both sides.
   const cloth = new THREE.MeshStandardMaterial({ map: numberTexture(idx + 1, CLOTH[idx], idx === 1 || idx === 3 ? '#111' : '#fff'), roughness: 0.8, side: THREE.DoubleSide });
+  const saddle = new THREE.Group();
   for (const sx of [-1, 1]) {
-    const p = new THREE.Mesh(new THREE.PlaneGeometry(0.42, 0.36), cloth);
-    p.position.set(sx * 0.2, 1.05, -0.05); p.rotation.y = sx * Math.PI / 2; group.add(p);
+    const p = new THREE.Mesh(new THREE.PlaneGeometry(0.46, 0.4), cloth);
+    p.position.set(sx * ART.clothHalfWidth, -0.2, 0); p.rotation.y = sx * Math.PI / 2; saddle.add(p);
   }
+  group.add(saddle);
   const jockey = buildJockey(h, idx);
-  jockey.position.set(0, 1.28, 0.05);
+  jockey.scale.setScalar(ART.jockeyScale);
   group.add(jockey);
 
-  return { group, mesh, mixer, action, jockey, clipDuration: base.clip.duration, idx };
+  const tmp = new THREE.Vector3();
+  let backRest = null;
+
+  // speed in m/s; dt in seconds.
+  function update(speed, dt) {
+    // Blend weights: full weight on the gait band speed sits in, fading into the next.
+    let total = 0;
+    for (let i = 0; i < gaits.length; i++) {
+      const g = gaits[i], next = gaits[i + 1], prev = gaits[i - 1];
+      let w = 0;
+      if (speed >= g.speed && (!next || speed < next.speed)) w = next ? 1 - (speed - g.speed) / (next.speed - g.speed) : 1;
+      else if (prev && speed >= prev.speed && speed < g.speed) w = (speed - prev.speed) / (g.speed - prev.speed);
+      g.w = w; total += w;
+    }
+    for (const g of gaits) {
+      g.action.setEffectiveWeight(total ? g.w / total : 0);
+      // Leg speed follows ground speed: one clip loop covers one stride.
+      g.action.timeScale = g.stride ? Math.max(0.5, speed / (g.stride / g.duration)) : 1;
+    }
+    mixer.update(dt);
+    // Ride the Back bone so the jockey and cloth bob with the horse.
+    group.updateMatrixWorld(true);
+    back.getWorldPosition(tmp); group.worldToLocal(tmp);
+    if (!backRest) backRest = tmp.clone();
+    const bob = tmp.y - backRest.y;
+    jockey.position.set(0, ART.saddleY + bob * 0.8, ART.saddleZ);
+    saddle.position.set(0, ART.saddleY + bob, ART.saddleZ - 0.05);
+  }
+  // Settle the pose at rest once so the saddle height is measured standing.
+  update(0, 0);
+
+  return { group, mixer, jockey, update, idx, gaits };
 }
 
 // Dust kicked up behind each runner. One shared Points cloud.
