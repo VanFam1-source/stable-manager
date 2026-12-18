@@ -169,3 +169,143 @@ export const FEATURE_RACES = [
   'Lantern Cup', 'Lakefront Mile', 'Iron Oaks', 'Harvest Stakes',
   'Prairie Derby', 'Night Train Sprint', 'Skyline Classic', 'Founders Gold',
 ];
+
+// ---------------------------------------------------------------------------
+// Solo stable loop: race rules, care, training, race card. Used by js/stable-race.js,
+// js/care.js and js/races.js. None of these lists are stored in horse codes, so they can be
+// reordered freely (except where a comment says otherwise). All numbers are GUESS.
+// ---------------------------------------------------------------------------
+
+// The stats-driven race. Speeds in m/s, energy in "breath" units (100 = an average full tank).
+export const RACE = {
+  dt: 1 / 60,
+  cruise: 17.0,          // GUESS m/s for a horse whose speed stat is 50 (1200 m in about 72 s)
+  speedPerPoint: 0.035,  // GUESS m/s per speed point away from 50
+  skillPerPoint: 0.006,  // GUESS m/s per race-skill point away from 50 where that skill applies
+  noise: 0.22,           // GUESS m/s of wandering pace noise
+  noiseTime: 2.2,
+  gateDelay: [0.15, 0.75], // GUESS seconds slow to react at the gate: best break skill .. worst
+  breakTime: 2.4,        // seconds to reach pace after leaving the gate
+  tank: 100,             // breath a stamina-50 horse starts with at 1400 m
+  tankPerStamina: 0.9,   // GUESS extra breath per stamina point above 50
+  burnShare: 0.72,       // GUESS share of a stamina-50 tank used running the whole race at cruise; faster burns more (squared)
+  burnHeld: 0.45,        // share of the burn while held (rating skill improves it)
+  emptySlow: 3.4,        // GUESS m/s lost when breath is gone
+  holdSlow: 0.03,        // share of speed given up while held
+  whipBoost: 1.8,        // GUESS m/s a fresh whip adds at full effect
+  whipFade: 1.4,         // seconds a whip's push lasts
+  whipCost: 1.6,         // breath per whip
+  whipSpend: 0.17,       // effect meter lost per whip (1 = full); recovers over time
+  whipRecover: 0.06,     // effect meter regained per second, doubled while held
+  whipMaxStack: 2.2,     // whips stack up to this many m/s
+  bondWhip: [0.75, 1.15], // whip response at bond 0 .. 100
+  kickAt: 400,           // metres from home where the closing kick opens
+  kickGain: 1.6,         // GUESS m/s at kick skill 100 (scaled by breath left)
+  fightGain: 0.5,        // GUESS m/s from fight skill when head to head late
+  cornerLoss: 0.05,      // share of speed lost on a turn at cornering 0 (none at 100)
+  fatigueLoss: 0.05,     // share of speed lost at fatigue 100
+  surfaceGain: 0.08,     // m/s per point of surface lean that matches (turf -3 .. dirt +3)
+  distanceLoss: 0.11,    // m/s lost per furlong away from the horse's best distance
+  handicapPer100k: 0.08, // m/s carried per 100k earnings in a handicap
+  handicapMax: 0.6,
+  // Whip sweet spots by running style: [from, to] as a share of the race run. Outside them a
+  // whip still works, at offZone strength. Ours, in the spirit of the arcade's leg types.
+  zones: { front: [[0, 0.4], [0.85, 1]], stalker: [[0, 0.15], [0.45, 0.75], [0.85, 1]], closer: [[0.6, 1]], any: [[0, 0.2], [0.7, 1]] },
+  offZone: 0.45,
+  // Lanes and traffic (same idea as the look test).
+  laneStart: 1.6, laneGap: 1.5, laneDrift: 0.45, bodyLength: 2.6, bodyWidth: 1.25,
+};
+
+// Race distances on offer, metres. 1 furlong ~ 201 m.
+export const DISTANCES = [1200, 1400, 1600, 1800, 2000, 2400];
+export const SURFACES = ['turf', 'dirt'];
+
+// Race classes, easiest first. level = average stat of the computer field.
+// need: what a horse must have to enter. purse: total prize money.
+export const RACE_CLASSES = [
+  { id: 'maiden',    name: 'Maiden',        level: 22, purse: 8000,   need: { maxWins: 0 } },
+  { id: 'novice',    name: 'Novice',        level: 30, purse: 14000,  need: { maxWins: 2 } },
+  { id: 'handicap',  name: 'Handicap',      level: 36, purse: 24000,  need: { minStarts: 1 }, handicap: true },
+  { id: 'allowance', name: 'Allowance',     level: 42, purse: 36000,  need: { minWins: 1 } },
+  { id: 'stakes',    name: 'Stakes',        level: 50, purse: 80000,  need: { minEarnings: 100000 } },
+  { id: 'feature',   name: 'Feature',       level: 58, purse: 250000, need: { minEarnings: 300000 } },
+];
+// Prize share by finishing place (1st..5th).
+export const PURSE_SPLIT = [0.55, 0.2, 0.12, 0.08, 0.05];
+export const FIELD_SIZE = 8;
+// One distance and surface per feature race, same order as FEATURE_RACES.
+export const FEATURE_CARD = [
+  { distance: 1600, surface: 'turf' }, { distance: 1600, surface: 'dirt' }, { distance: 2400, surface: 'turf' },
+  { distance: 2000, surface: 'turf' }, { distance: 2400, surface: 'dirt' }, { distance: 1200, surface: 'dirt' },
+  { distance: 2000, surface: 'dirt' }, { distance: 1800, surface: 'turf' },
+];
+
+// Care: what each day costs and restores.
+export const CARE = {
+  dailyRecovery: 25,     // fatigue that goes away by itself each new day
+  raceFatigue: [16, 30], // fatigue from a race, shortest .. longest distance
+  whipFatigue: 0.35,     // extra fatigue per whip
+  tooTired: 85,          // at or above this the vet says no racing today
+  minStartsToRetire: 8,  // a horse may retire by choice after this many starts
+  raceCore: 1,           // core points a race teaches (to speed or stamina, at random)
+  declineFrom: 30,       // after this many starts a horse slowly loses core stats
+  declineChance: 0.5,    // chance per race after that of losing a point from one core stat
+  stableSize: 4,         // horses in training at once
+};
+
+// Foods. Basic foods are always in the bin; prize foods are earned and counted.
+// skills: points added to each race skill; fatigue: change; bond: change.
+export const FOODS = [
+  { id: 'hay',      name: 'Hay',            basic: true, skills: {},                       fatigue: -4,  bond: 1 },
+  { id: 'carrot',   name: 'Carrots',        basic: true, skills: { break: 1 },             fatigue: 0,   bond: 3 },
+  { id: 'oats',     name: 'Oats',           basic: true, skills: { rating: 1, fight: 1 },  fatigue: 0,   bond: 1 },
+  { id: 'apple',    name: 'Apples',         basic: true, skills: { kick: 1 },              fatigue: 0,   bond: 2 },
+  { id: 'mash',     name: 'Warm Mash',      skills: { },                                   fatigue: -18, bond: 3 },
+  { id: 'clover',   name: 'Clover Bundle',  skills: { cornering: 2, rating: 1 },            fatigue: -4,  bond: 2 },
+  { id: 'honeycake',name: 'Honey Cake',     skills: { kick: 2, fight: 2 },                 fatigue: 0,   bond: 5 },
+  { id: 'rootmix',  name: 'Golden Root Mix', skills: { break: 3, rating: 3, cornering: 3, fight: 3, kick: 3 }, fatigue: -8, bond: 4 },
+];
+
+// Training. Each minigame works two race skills and one core stat.
+// gains: skill points at grade A for an average-talent horse; core: core stat points at grade A.
+export const TRAINING = [
+  { id: 'gate',  name: 'Gate Drill',  blurb: 'Tap the instant the gate opens.',             skills: ['break', 'fight'],      core: 'grit', fatigue: 9 },
+  { id: 'pace',  name: 'Pace Work',   blurb: 'Hold the horse inside the green band.',       skills: ['rating', 'kick'],      core: 'stamina', fatigue: 12 },
+  { id: 'turns', name: 'Turn School', blurb: 'Steer along the rail through the bends.',     skills: ['cornering', 'rating'], core: 'agility', fatigue: 10 },
+  { id: 'hill',  name: 'Hill Sprints',blurb: 'Tap on the beat to drive up the hill.',       skills: ['kick', 'fight'],       core: 'speed',   fatigue: 14 },
+];
+// Grade from a 0..1 score. mult scales skill gains; core = core points; prize = chance of a prize food.
+export const GRADES = [
+  { grade: 'S', min: 0.9,  mult: 1.4, core: 5, prize: 0.5 },
+  { grade: 'A', min: 0.75, mult: 1.0, core: 4, prize: 0.25 },
+  { grade: 'B', min: 0.55, mult: 0.7, core: 2, prize: 0.08 },
+  { grade: 'C', min: 0.3,  mult: 0.4, core: 1, prize: 0 },
+  { grade: 'D', min: 0,    mult: 0.15, core: -1, prize: 0 },
+];
+export const TRAIN = {
+  firstSkillGain: 6,     // GUESS points to the first skill at grade A, average talent
+  secondSkillGain: 3,
+  skillCapBase: 40,      // a skill can be trained up to skillCapBase + talent * skillCapPerApt
+  skillCapPerApt: 8,
+  restFatigue: -40,      // a rest day
+  growthBoost: 1.3,      // early horses train faster in their first half, late ones in their second
+};
+
+// Talking to the horse after a race. Each temperament likes some words more than others.
+// Values are bond change; [after a good run, after a bad run]. A good run = top three.
+export const TALK = {
+  options: ['Praise', 'Pat', 'Push', 'Leave'],
+  calm:    { Praise: [4, 2],  Pat: [3, 3],  Push: [-3, -2], Leave: [0, 1] },
+  keen:    { Praise: [5, 1],  Pat: [2, 2],  Push: [-1, 3],  Leave: [-2, -1] },
+  lazy:    { Praise: [2, -1], Pat: [3, 2],  Push: [1, 4],   Leave: [1, -2] },
+  bold:    { Praise: [3, 0],  Pat: [1, 1],  Push: [2, 3],   Leave: [-1, 0] },
+  nervous: { Praise: [3, 3],  Pat: [5, 5],  Push: [-5, -6], Leave: [0, -1] },
+  showoff: { Praise: [6, 3],  Pat: [1, 0],  Push: [-2, 1],  Leave: [-4, -3] },
+};
+// What the horse does when it hears each word, by how much it liked it.
+export const TALK_REACTIONS = {
+  love: ['nuzzles your shoulder', 'prances in a little circle', 'whinnies and bobs its head'],
+  like: ['flicks its ears forward', 'lets out a soft snort', 'leans into your hand'],
+  meh:  ['looks at the hay net instead', 'swishes its tail', 'stares into the distance'],
+  dislike: ['pins its ears back', 'stamps a hoof', 'turns its back on you'],
+};
