@@ -81,3 +81,82 @@ export const LOOK = {
   contrast: 1.06,
   warmth: 0.025,
 };
+
+// ---------------------------------------------------------------------------
+// Horse record. Lists and ranges for js/horse.js and js/horse-code.js.
+// Order matters: a horse code stores the index into each list, so only ever ADD to the end
+// of a list. Reordering or removing an entry changes every saved horse.
+// ---------------------------------------------------------------------------
+
+// Ranges. 0..100 scales keep the numbers readable on a phone.
+export const HORSE_RANGES = {
+  nameMax: 18,          // GUESS longest horse name
+  stableMax: 12,        // GUESS longest stable (owner) name
+  core: 100,            // GUESS hidden core attributes run 0..100
+  skill: 100,           // GUESS visible race skills run 0..100
+  aptitude: 7,          // GUESS inherited talent per skill, 0..7, sets how fast training takes
+  fatigue: 100,         // 0 fresh .. 100 exhausted
+  bond: 100,            // GUESS shown as 0..5 horseshoes (bond / 20, rounded down)
+  careerStarts: 40,     // GUESS races before a horse must retire
+  foalsMax: 10,         // GUESS foals a retired horse can have
+  formLength: 5,        // last finishes remembered
+  earningsUnit: 100,    // earnings are stored in units of 100 coins
+};
+
+// Foal generator (js/horse.js makeFoal). All GUESS.
+export const FOAL = {
+  potentialMean: 62,    // average genetic ceiling for a core attribute
+  potentialSpread: 12,  // standard deviation of that ceiling
+  startFrac: [0.30, 0.45], // a foal's current core value as a share of its ceiling
+  skillStart: [4, 16],  // starting race skill, before aptitude
+  bondStart: 20,
+};
+
+// Hidden core attributes. Each has a genetic ceiling (potential) and a current value.
+export const CORE_STATS = ['speed', 'stamina', 'grit', 'agility'];
+// Visible race skills, raised by training minigames.
+export const SKILLS = ['break', 'rating', 'cornering', 'fight', 'kick'];
+
+export const SEXES = ['colt', 'filly', 'gelding'];
+export const STYLES = ['front', 'stalker', 'closer', 'any'];      // running style the horse prefers
+export const TEMPERAMENTS = ['calm', 'keen', 'lazy', 'bold', 'nervous', 'showoff'];
+export const GROWTH = ['early', 'steady', 'late'];                 // when the horse peaks
+
+// Coats: our own palette. coat = body, mane = mane/tail/lower legs, face = muzzle.
+export const COATS = [
+  { id: 'bay',        coat: '#6b3a1e', mane: '#1a0c06', face: '#6b3a1e' },
+  { id: 'dark bay',   coat: '#3a1f10', mane: '#0d0806', face: '#3a2a20' },
+  { id: 'black',      coat: '#141110', mane: '#060504', face: '#141110' },
+  { id: 'chestnut',   coat: '#8a3b16', mane: '#5a2410', face: '#8a3b16' },
+  { id: 'liver',      coat: '#5a2a14', mane: '#2b1208', face: '#5a2a14' },
+  { id: 'sorrel',     coat: '#b0662c', mane: '#e8d6b0', face: '#b0662c' },
+  { id: 'gray',       coat: '#8c8f94', mane: '#3c3e42', face: '#b8bbc0' },
+  { id: 'dapple',     coat: '#a7aaae', mane: '#55585c', face: '#c8cacd' },
+  { id: 'white',      coat: '#d8d4cc', mane: '#9a958c', face: '#e8e4dc' },
+  { id: 'palomino',   coat: '#c9a04a', mane: '#f1e6c8', face: '#c9a04a' },
+  { id: 'buckskin',   coat: '#b8894a', mane: '#140a05', face: '#b8894a' },
+  { id: 'dun',        coat: '#a58a60', mane: '#2a1d10', face: '#a58a60' },
+  { id: 'roan',       coat: '#7a5a52', mane: '#2a1810', face: '#5a3a32' },
+];
+export const FACE_MARKS = ['none', 'star', 'strip', 'blaze', 'snip', 'bald'];
+export const MANE_TONES = ['coat', 'dark', 'flaxen'];
+export const GEAR = ['none', 'blinkers', 'hood', 'visor', 'shadow roll'];
+
+// Silks. Patterns the renderer does not draw yet fall back to plain.
+export const SILK_PATTERNS = ['plain', 'hoops', 'sash', 'diamond', 'star', 'halves', 'stripes', 'quarters'];
+export const SILK_COLORS = [
+  '#d6283a', '#1f5fd1', '#22a35a', '#f5c518', '#ffffff', '#111111', '#7a2fbf', '#ff7a1a',
+  '#e83e8c', '#3cc4d8', '#7a1f2a', '#8fd14f', '#0e2a5c', '#c0c4c8', '#c99a2e', '#5a3a1e',
+];
+
+// Learned traits (special abilities). Bit i in the record = TRAITS[i]. Effects come later.
+export const TRAITS = [
+  'Rail Hugger', 'Mudlark', 'Fast Gate', 'Crowd Lover', 'Iron Legs', 'Late Bloom',
+  'Second Wind', 'Gap Finder', 'Front Runner', 'Big Heart',
+];
+
+// Feature races a horse can win. Bit i in the record = FEATURE_RACES[i]. Names are placeholders.
+export const FEATURE_RACES = [
+  'Lantern Cup', 'Lakefront Mile', 'Iron Oaks', 'Harvest Stakes',
+  'Prairie Derby', 'Night Train Sprint', 'Skyline Classic', 'Founders Gold',
+];
