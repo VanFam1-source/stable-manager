@@ -5,13 +5,13 @@ html, body { margin: 0; height: 100%; background: #000; overflow: hidden; font-f
 #hud.hidden > *:not(#loading) { display: none !important; }
 /* Sizes use vh so the overlay reads the same on a phone, a laptop and a 4K TV. */
 #topbar { position: absolute; top: 2.2vh; left: 2.2vw; right: 2.2vw; display: flex; gap: 1.2vw; align-items: stretch; }
-#title { background: linear-gradient(180deg, #123c2a, #0b2619); border: 0.3vh solid #e9c46a; border-radius: 0.8vh; padding: 0.8vh 1.2vw; display: flex; flex-direction: column; justify-content: center; }
+#title { background: linear-gradient(180deg, #1a5139, #0b2619); box-shadow: 0 0.6vh 1.6vh rgba(0,0,0,0.35); border: 0.3vh solid #e9c46a; border-radius: 0.8vh; padding: 0.8vh 1.2vw; display: flex; flex-direction: column; justify-content: center; }
 .race-name { font-size: 2.4vh; letter-spacing: 0.1em; color: #e9c46a; }
 .race-meta { font-size: 1.4vh; letter-spacing: 0.12em; opacity: 0.85; font-family: Arial, sans-serif; font-weight: bold; }
-#order { flex: 1; display: flex; gap: 0.5vw; align-items: center; background: rgba(8, 20, 14, 0.72); border-radius: 0.8vh; padding: 0.8vh 1vw; }
-.chip { width: 4.6vh; height: 5.6vh; border-radius: 0.6vh; display: flex; align-items: center; justify-content: center; font-size: 3vh; box-shadow: 0 0.3vh 0 rgba(0,0,0,0.4); transition: transform 0.35s ease; position: relative; }
+#order { flex: 1; position: relative; min-height: 5.6vh; background: linear-gradient(180deg, rgba(20,48,34,0.85), rgba(8,20,14,0.85)); border-radius: 0.8vh; box-shadow: 0 0.6vh 1.6vh rgba(0,0,0,0.35); }
+.chip { position: absolute; top: 0.8vh; left: 1vw; width: 4.6vh; height: 5.6vh; border-radius: 0.6vh; display: flex; align-items: center; justify-content: center; font-size: 3vh; box-shadow: 0 0.3vh 0 rgba(0,0,0,0.4), inset 0 0.5vh 0 rgba(255,255,255,0.25); transition: transform 0.6s cubic-bezier(.3,.7,.3,1); }
 .chip .pos { position: absolute; bottom: -1.9vh; font-size: 1.3vh; color: #e9c46a; }
-#clock { background: rgba(8, 20, 14, 0.72); border-radius: 0.8vh; padding: 0.6vh 1.2vw; text-align: right; min-width: 12vw; }
+#clock { background: linear-gradient(180deg, rgba(20,48,34,0.85), rgba(8,20,14,0.85)); box-shadow: 0 0.6vh 1.6vh rgba(0,0,0,0.35); border-radius: 0.8vh; padding: 0.6vh 1.2vw; text-align: right; min-width: 12vw; }
 #togo { font-size: 3.2vh; color: #e9c46a; }
 #time { font-size: 2vh; font-family: "Courier New", monospace; font-weight: bold; }
 #names { position: absolute; left: 0; top: 0; }

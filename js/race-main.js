@@ -6,6 +6,7 @@ import { createRace } from './race-sim.js';
 import { buildWorld } from './world.js';
 import { loadHorseModel, createHorseView, createDust } from './horses.js';
 import { createDirector } from './director.js';
+import { setupLook } from './look.js';
 
 const params = new URLSearchParams(location.search);
 const $ = (id) => document.getElementById(id);
@@ -14,24 +15,10 @@ const canvas = $('view');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
 renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, Number(params.get('dpr')) || 2));
 renderer.outputColorSpace = THREE.SRGBColorSpace;
-renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.05;
-renderer.shadowMap.enabled = true;
-renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
 const scene = new THREE.Scene();
-scene.fog = new THREE.Fog('#cfe2ee', 220, 1250);
-const camera = new THREE.PerspectiveCamera(40, 16 / 9, 0.3, 4000);
-
-// Light: warm afternoon sun with a sky fill.
-scene.add(new THREE.HemisphereLight('#dcecff', '#5b6b3a', 1.1));
-const sun = new THREE.DirectionalLight('#fff1d6', 2.6);
-sun.castShadow = true;
-sun.shadow.mapSize.set(ART.shadowMapSize, ART.shadowMapSize);
-const sc = sun.shadow.camera; sc.left = -45; sc.right = 45; sc.top = 45; sc.bottom = -45; sc.near = 10; sc.far = 260;
-sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.03;
-scene.add(sun, sun.target);
-const SUN_DIR = new THREE.Vector3(-0.55, 0.75, 0.38).normalize(); // sun behind the stand's left shoulder
+const camera = new THREE.PerspectiveCamera(40, 16 / 9, 0.3, 6000);
+const look = setupLook(renderer, scene, camera, params.get('quality') || 'high');
 
 const track = makeTrack(TRACK);
 const world = buildWorld(scene, track);
@@ -42,7 +29,7 @@ let race, views = [], seed = Number(params.get('seed')) || (Date.now() % 100000)
 
 function resize() {
   const w = window.innerWidth, h = window.innerHeight;
-  renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix();
+  renderer.setSize(w, h, false); look.setSize(w, h); camera.aspect = w / h; camera.updateProjectionMatrix();
 }
 window.addEventListener('resize', resize); resize();
 
@@ -105,7 +92,7 @@ function syncViews(dt) {
 function updateHud() {
   const st = race.state;
   st.order.forEach((r, i) => {
-    const c = chips[r.id]; c.style.order = i; c.querySelector('.pos').textContent = i + 1;
+    const c = chips[r.id]; c.style.transform = `translateX(${i * 5.4}vh)`; c.querySelector('.pos').textContent = i + 1;
   });
   const lead = st.order[0];
   const toGo = Math.max(0, track.raceLength - lead.prog);
@@ -138,12 +125,11 @@ function frame(dt, draw = true) {
   }
   const pk = director.update(race.state, paused ? 0 : dt);
   // The sun's shadow box follows the action.
-  sun.target.position.set(pk.mid.x, 0, pk.mid.z);
-  sun.position.copy(sun.target.position).addScaledVector(SUN_DIR, 150);
+  look.follow(pk.mid.x, pk.mid.z);
   syncViews(paused ? 0 : dt);
   if (!draw) return;
   updateHud();
-  renderer.render(scene, camera);
+  look.render();
 }
 
 let last = performance.now(), frames = 0, fpsT = 0, fps = 0;

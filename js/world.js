@@ -1,22 +1,12 @@
 // Static racecourse: ground, track, rails, poles, grandstand, tote, horizon, sky.
 import * as THREE from 'three';
 import { ART } from './data.js';
-import { dirtTexture, grassTexture, crowdTexture, horizonTexture, makeTote } from './textures.js';
+import { dirtTexture, grassTexture, crowdTexture, horizonTexture, makeTote, normalFromCanvas, boardTexture } from './textures.js';
 import { makeRng } from './rng.js';
 
 export function buildWorld(scene, track) {
   const world = new THREE.Group(); scene.add(world);
   const W = track.width;
-
-  // Sky dome with a simple vertical gradient.
-  const skyGeo = new THREE.SphereGeometry(1800, 32, 16);
-  const skyMat = new THREE.ShaderMaterial({
-    side: THREE.BackSide, depthWrite: false, fog: false,
-    uniforms: { top: { value: new THREE.Color(ART.sky[0]) }, bottom: { value: new THREE.Color(ART.sky[1]) } },
-    vertexShader: 'varying float h; void main(){ h = normalize(position).y; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.0); }',
-    fragmentShader: 'uniform vec3 top; uniform vec3 bottom; varying float h; void main(){ gl_FragColor = vec4(mix(bottom, top, smoothstep(-0.02, 0.45, h)), 1.0); }',
-  });
-  world.add(new THREE.Mesh(skyGeo, skyMat));
 
   // Horizon ring.
   const hz = new THREE.Mesh(
@@ -27,7 +17,8 @@ export function buildWorld(scene, track) {
 
   // Ground.
   const gTex = grassTexture(ART.grass, ART.grassDark); gTex.repeat.set(60, 60);
-  const ground = new THREE.Mesh(new THREE.CircleGeometry(1300, 64), new THREE.MeshStandardMaterial({ map: gTex, roughness: 1 }));
+  const gNorm = normalFromCanvas(gTex.userData.canvas, 1.2); gNorm.repeat.set(60, 60);
+  const ground = new THREE.Mesh(new THREE.CircleGeometry(1300, 64), new THREE.MeshStandardMaterial({ map: gTex, normalMap: gNorm, normalScale: new THREE.Vector2(0.6, 0.6), roughness: 0.92 }));
   ground.rotation.x = -Math.PI / 2; ground.position.y = -0.03; ground.receiveShadow = true; world.add(ground);
 
   // Track ribbon, sampled every 2 m along the rail.
@@ -45,11 +36,12 @@ export function buildWorld(scene, track) {
   tg.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   tg.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
   tg.setIndex(idx); tg.computeVertexNormals();
-  const trackMesh = new THREE.Mesh(tg, new THREE.MeshStandardMaterial({ map: dTex, roughness: 0.95 }));
+  const dNorm = normalFromCanvas(dTex.userData.canvas, 3);
+  const trackMesh = new THREE.Mesh(tg, new THREE.MeshStandardMaterial({ map: dTex, normalMap: dNorm, normalScale: new THREE.Vector2(1.2, 1.2), roughness: 0.96 }));
   trackMesh.receiveShadow = true; world.add(trackMesh);
 
   // Rails: a white tube on posts, inner and outer.
-  const railMat = new THREE.MeshStandardMaterial({ color: ART.rail, roughness: 0.5 });
+  const railMat = new THREE.MeshPhysicalMaterial({ color: ART.rail, roughness: 0.3, clearcoat: 0.6, clearcoatRoughness: 0.2 });
   for (const [d, h] of [[-0.4, 1.05], [W + 0.4, 1.15]]) {
     const pts = [];
     for (let s = 0; s < track.lap; s += 4) { const p = track.place(s, d); pts.push(new THREE.Vector3(p.x, h, p.z)); }
@@ -66,6 +58,23 @@ export function buildWorld(scene, track) {
       posts.setMatrixAt(i, m);
     }
     posts.castShadow = true; world.add(posts);
+  }
+
+  // Hedge and sponsor-style boards outside the rail along the home straight.
+  {
+    const s0 = track.finishS - 260, s1 = track.finishS + 70;
+    const a = track.place(s0, W + 1.6), b = track.place(s1, W + 1.6);
+    const hedge = new THREE.Mesh(new THREE.BoxGeometry(b.x - a.x, 1.0, 0.9), new THREE.MeshStandardMaterial({ color: '#2e5e26', roughness: 1 }));
+    hedge.position.set((a.x + b.x) / 2, 0.5, a.z); hedge.castShadow = hedge.receiveShadow = true; world.add(hedge);
+    const boards = [['STABLE MANAGER', '#0b2619', '#e9c46a'], ['LAKEFRONT FEED CO.', '#ffffff', '#1f5fd1'], ['HAYLOFT RADIO', '#d6283a', '#ffffff'], ['NORTH SHORE TACK', '#f5c518', '#111111']];
+    const mats = boards.map(([t, bg, fg]) => new THREE.MeshStandardMaterial({ map: boardTexture(t, bg, fg), roughness: 0.6 }));
+    const backMat = new THREE.MeshStandardMaterial({ color: '#1a1a1a' }), boardGeo = new THREE.BoxGeometry(12, 1.3, 0.12);
+    for (let s = s0 + 8, i = 0; s < s1 - 8; s += 13, i++) {
+      const p = track.place(s, W + 2.8);
+      // Box face 5 points -z, toward the track on the home straight.
+      const board = new THREE.Mesh(boardGeo, [backMat, backMat, backMat, backMat, backMat, mats[i % mats.length]]);
+      board.position.set(p.x, 1.25, p.z); board.castShadow = true; world.add(board);
+    }
   }
 
   // Furlong poles on the inner rail (counting down to the finish), red and white.

@@ -31,7 +31,12 @@ export function dirtTexture(base) {
     g.fillStyle = `rgba(60,35,15,${0.06 + rng.next() * 0.06})`;
     g.fillRect(x + rng.range(-1, 1), 0, 2, 512);
   }
-  return tex(c, true);
+  // Hoof scuffs and small clods.
+  for (let i = 0; i < 900; i++) {
+    g.fillStyle = `rgba(${rng.next() < 0.5 ? '70,42,20' : '200,160,120'},${rng.range(0.15, 0.35)})`;
+    g.beginPath(); g.ellipse(rng.next() * 512, rng.next() * 512, rng.range(1.5, 4), rng.range(2, 6), 0, 0, Math.PI * 2); g.fill();
+  }
+  const t = tex(c, true); t.userData.canvas = c; return t;
 }
 
 export function grassTexture(a, b) {
@@ -44,7 +49,7 @@ export function grassTexture(a, b) {
     g.fillStyle = `rgba(${l > 0.5 ? 120 : 20},${l > 0.5 ? 170 : 60},${l > 0.5 ? 80 : 20},0.10)`;
     g.fillRect(rng.next() * 512, rng.next() * 512, 1.5, 3);
   }
-  return tex(c, true);
+  const t = tex(c, true); t.userData.canvas = c; return t;
 }
 
 export function crowdTexture() {
@@ -145,4 +150,29 @@ export function makeTote() {
     t.needsUpdate = true;
   }
   return { texture: t, draw };
+}
+
+// Turns a canvas's brightness into a tangent-space normal map, so flat ground catches light.
+export function normalFromCanvas(src, strength = 2) {
+  const w = src.width, h = src.height;
+  const d = src.getContext('2d').getImageData(0, 0, w, h).data;
+  const [c, g] = canvas(w, h); const out = g.createImageData(w, h);
+  const H = (x, y) => { x = (x + w) % w; y = (y + h) % h; const i = (y * w + x) * 4; return (d[i] + d[i + 1] + d[i + 2]) / 765; };
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const dx = (H(x + 1, y) - H(x - 1, y)) * strength, dy = (H(x, y + 1) - H(x, y - 1)) * strength;
+    const l = Math.hypot(dx, dy, 1), i = (y * w + x) * 4;
+    out.data[i] = (-dx / l * 0.5 + 0.5) * 255; out.data[i + 1] = (-dy / l * 0.5 + 0.5) * 255; out.data[i + 2] = (1 / l * 0.5 + 0.5) * 255; out.data[i + 3] = 255;
+  }
+  g.putImageData(out, 0, 0);
+  const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8;
+  return t;
+}
+
+// Sponsor-style boards along the rail: our own made-up names only.
+export function boardTexture(text, bg, fg) {
+  const [c, g] = canvas(512, 64);
+  g.fillStyle = bg; g.fillRect(0, 0, 512, 64);
+  g.fillStyle = fg; g.font = 'bold 40px Arial Black, Arial, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.fillText(text, 256, 34);
+  return tex(c);
 }

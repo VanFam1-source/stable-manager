@@ -64,3 +64,20 @@ export const DIRECTOR = {
   finishCamFrom: 260,   // GUESS metres from home when the director locks to the finish shots
   followLerp: 3.0,      // GUESS how quickly cameras chase the pack (per second)
 };
+
+// Light, sky and post-processing. All GUESS.
+export const LOOK = {
+  sunElevation: 38,     // degrees above the horizon
+  sunAzimuth: 215,      // compass-ish angle; puts the sun behind the camera on the home straight
+  turbidity: 2.0,       // haze in the sky model
+  rayleigh: 2.4,        // blue-ness of the sky
+  exposure: 0.62,
+  envIntensity: 0.3,    // sky reflections on coats, silks and rails
+  hemi: 0.55,
+  sun: 2.8,
+  fog: "#b9cfe0",
+  vignette: 0.32,
+  saturation: 1.12,
+  contrast: 1.06,
+  warmth: 0.025,
+};
