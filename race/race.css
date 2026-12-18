@@ -1,0 +1,28 @@
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: #000; overflow: hidden; font-family: "Arial Black", Arial, Helvetica, sans-serif; color: #fff; }
+#view { display: block; width: 100vw; height: 100vh; }
+#hud { position: fixed; inset: 0; pointer-events: none; }
+#hud.hidden > *:not(#loading) { display: none !important; }
+/* Sizes use vh so the overlay reads the same on a phone, a laptop and a 4K TV. */
+#topbar { position: absolute; top: 2.2vh; left: 2.2vw; right: 2.2vw; display: flex; gap: 1.2vw; align-items: stretch; }
+#title { background: linear-gradient(180deg, #123c2a, #0b2619); border: 0.3vh solid #e9c46a; border-radius: 0.8vh; padding: 0.8vh 1.2vw; display: flex; flex-direction: column; justify-content: center; }
+.race-name { font-size: 2.4vh; letter-spacing: 0.1em; color: #e9c46a; }
+.race-meta { font-size: 1.4vh; letter-spacing: 0.12em; opacity: 0.85; font-family: Arial, sans-serif; font-weight: bold; }
+#order { flex: 1; display: flex; gap: 0.5vw; align-items: center; background: rgba(8, 20, 14, 0.72); border-radius: 0.8vh; padding: 0.8vh 1vw; }
+.chip { width: 4.6vh; height: 5.6vh; border-radius: 0.6vh; display: flex; align-items: center; justify-content: center; font-size: 3vh; box-shadow: 0 0.3vh 0 rgba(0,0,0,0.4); transition: transform 0.35s ease; position: relative; }
+.chip .pos { position: absolute; bottom: -1.9vh; font-size: 1.3vh; color: #e9c46a; }
+#clock { background: rgba(8, 20, 14, 0.72); border-radius: 0.8vh; padding: 0.6vh 1.2vw; text-align: right; min-width: 12vw; }
+#togo { font-size: 3.2vh; color: #e9c46a; }
+#time { font-size: 2vh; font-family: "Courier New", monospace; font-weight: bold; }
+#names { position: absolute; left: 0; top: 0; }
+.tag { position: absolute; transform: translate(-50%, -100%); font-size: 1.6vh; padding: 0.2vh 0.5vw; border-radius: 0.5vh; white-space: nowrap; box-shadow: 0 0.2vh 0 rgba(0,0,0,0.5); }
+#shot { position: absolute; bottom: 2vh; left: 2.2vw; font-size: 1.5vh; letter-spacing: 0.2em; opacity: 0.6; font-family: Arial, sans-serif; font-weight: bold; }
+#results { position: absolute; right: 3vw; top: 14vh; width: 34vw; background: rgba(8, 20, 14, 0.86); border: 0.3vh solid #e9c46a; border-radius: 1vh; padding: 1.6vh 1.4vw; }
+#results h2 { margin: 0 0 1vh; font-size: 2.6vh; color: #e9c46a; letter-spacing: 0.1em; }
+.row { display: flex; align-items: center; gap: 1vw; font-size: 2.1vh; padding: 0.5vh 0; border-bottom: 0.1vh solid rgba(255,255,255,0.12); }
+.row .p { width: 3vh; color: #e9c46a; }
+.row .n { width: 3.4vh; height: 3.4vh; border-radius: 0.4vh; display: flex; align-items: center; justify-content: center; }
+.row .nm { flex: 1; font-family: Arial, sans-serif; font-weight: bold; }
+.row .tm { font-family: "Courier New", monospace; font-weight: bold; }
+#loading { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 4vh; background: #0b2619; color: #e9c46a; }
+#help { position: fixed; bottom: 1.4vh; right: 2vw; font: bold 1.4vh Arial, sans-serif; opacity: 0.5; }
