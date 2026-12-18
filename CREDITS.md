@@ -16,3 +16,12 @@ confirm terms with the original authors.
 
 The model is recoloured per horse in code (`js/horses.js`). Jockeys, track, grandstand,
 textures and everything else are built in code for this project.
+
+## Racehorse model (`assets/models/racehorse.glb`)
+Built from "Rigged Horse" by Lyndon Daniels, published on OpenGameArt under CC0 1.0
+(public domain): https://opengameart.org/content/rigged-horse. CC0 needs no credit; we give it anyway.
+
+What we changed, all by script in Blender 5.3 (`tools/horse/`): re-rooted and renamed the skeleton,
+reshaped the draft horse toward a thoroughbred (longer, finer legs, narrower body, smaller head),
+skinned the mane, tail and eyes, made a grey recolourable coat texture, and wrote the idle, walk,
+trot, canter and gallop animations procedurally. Our changes are released under the same CC0 terms.
