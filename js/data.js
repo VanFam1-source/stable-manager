@@ -45,9 +45,18 @@ export const HORSES = [
 export const CLOTH = ['#e23b3b', '#f4f4f4', '#2f6de0', '#f2d22e', '#2fa04f', '#151515', '#f08a24', '#e05aa8'];
 
 export const ART = {
-  horseScale: 0.0082,   // GUESS model units to metres (model is ~320 units long)
-  strideLength: 6.4,    // GUESS metres per gallop cycle, sets leg speed vs ground speed
-  clipStrides: 1,       // the model's gallop clip holds one stride
+  // Gaits by ground speed (m/s). stride = metres covered by one loop of the clip. GUESS values.
+  gaits: [
+    { clip: 'idle', speed: 0, stride: 0 },
+    { clip: 'walk', speed: 1.2, stride: 1.8 },
+    { clip: 'trot', speed: 3.5, stride: 2.8 },
+    { clip: 'canter', speed: 7, stride: 4.2 },
+    { clip: 'gallop', speed: 12, stride: 6.6 },
+  ],
+  saddleY: 1.66,        // GUESS jockey seat height above the ground, metres
+  saddleZ: -0.05,        // GUESS seat position along the horse (+ is toward the head)
+  clothHalfWidth: 0.28,
+  jockeyScale: 1.15,     // GUESS jockey size relative to the code-built default // GUESS half the horse's width at the saddle cloth
   dustPerHorse: 26,     // GUESS dust puffs alive per horse
   shadowMapSize: 2048,
   sky: ['#6fa8dc', '#cfe6f7'],
