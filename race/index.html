@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Stable Manager · Race look test</title>
+<link rel="stylesheet" href="race.css">
+<script type="importmap">
+{ "imports": { "three": "../vendor/three/three.module.js", "three/addons/": "../vendor/three/addons/" } }
+</script>
+</head>
+<body>
+<canvas id="view"></canvas>
+<div id="hud">
+  <div id="topbar">
+    <div id="title"><span class="race-name">LAKEFRONT STAKES</span><span class="race-meta">7 FURLONGS · DIRT · LOOK TEST</span></div>
+    <div id="order"></div>
+    <div id="clock"><div id="togo">1400m</div><div id="time">0:00.0</div></div>
+  </div>
+  <div id="names"></div>
+  <div id="shot"></div>
+  <div id="results" hidden></div>
+  <div id="loading">Saddling up…</div>
+</div>
+<div id="help">C next camera · A auto camera · R new race · Space pause · H hide overlay</div>
+<script type="module" src="../js/race-main.js"></script>
+</body>
+</html>

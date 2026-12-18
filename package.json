@@ -1,0 +1,9 @@
+{
+  "name": "stable-manager",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node tests/race-headless.js && node tests/look-test.js",
+    "serve": "node tools/serve.js"
+  }
+}
