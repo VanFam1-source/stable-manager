@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "node tests/horse-code-test.js && node tests/race-headless.js && node tests/look-test.js",
+    "test": "node tests/horse-code-test.js && node tests/race-headless.js && node tests/solo-test.js && node tests/solo-ui-test.js && node tests/look-test.js",
     "serve": "node tools/serve.js"
   }
 }
