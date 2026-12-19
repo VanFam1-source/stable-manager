@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { DIRECTOR } from './data.js';
 
-export const SHOTS = ['gate', 'chase', 'side', 'head', 'blimp', 'rail', 'finish', 'winner'];
+export const SHOTS = ['crane', 'gate', 'chase', 'side', 'head', 'blimp', 'rail', 'finish', 'winner'];
 
 export function createDirector(camera, track, cfg = DIRECTOR) {
   let shot = 'gate', held = 0, hold = 5, auto = true, cutIndex = 0;
@@ -31,7 +31,7 @@ export function createDirector(camera, track, cfg = DIRECTOR) {
     return { lead, lp, cx, cz, midS, dAvg, mid: track.place(midS, dAvg) };
   }
 
-  const ROTATE_STRAIGHT = ['chase', 'side', 'rail', 'head', 'chase', 'side'];
+  const ROTATE_STRAIGHT = ['chase', 'side', 'crane', 'rail', 'head', 'chase', 'side'];
   const ROTATE_TURN = ['blimp', 'chase', 'head'];
 
   // Shots the race situation demands, or null to let the rotation run.
@@ -40,7 +40,8 @@ export function createDirector(camera, track, cfg = DIRECTOR) {
     if (pk.lead.finished) return state.t - pk.lead.finishTime > 2.5 ? 'winner' : 'finish';
     if (toGo < 110) return 'finish';
     if (toGo < cfg.finishCamFrom) return 'side';
-    if (state.t < 5.5) return 'gate';
+    if (state.t < 2.2) return 'crane';
+    if (state.t < 6.5) return 'gate';
     return null;
   }
 
@@ -66,6 +67,11 @@ export function createDirector(camera, track, cfg = DIRECTOR) {
         const g = track.place(track.startS + 14, -16);
         const c = track.place(track.startS + Math.max(0, pk.lead.prog * 0.6), 6);
         wantPos.set(g.x, 5, g.z); wantLook.set(c.x, 1.2, c.z); fov = 42; break;
+      }
+      case 'crane': { // high wide from the infield: the field with the grandstand behind
+        const a = track.place(pk.midS - 25, -32);
+        const c = track.place(pk.midS + 15, track.width + 10);
+        wantPos.set(a.x, 16, a.z); wantLook.set(c.x * 0.6 + m.x * 0.4, 7, c.z * 0.6 + m.z * 0.4); fov = 50; break;
       }
       case 'chase': { // behind and above, slightly outside: the classic race view
         wantPos.set(m.x - H.x * 24 + N.x * 10, 8.5, m.z - H.z * 24 + N.z * 10);
@@ -116,6 +122,6 @@ export function createDirector(camera, track, cfg = DIRECTOR) {
     get shot() { return shot; },
     get auto() { return auto; }, set auto(v) { auto = v; },
     next() { auto = false; cut(SHOTS[(SHOTS.indexOf(shot) + 1) % SHOTS.length]); },
-    reset() { auto = true; cutIndex = 0; cut('gate'); },
+    reset() { auto = true; cutIndex = 0; cut('crane'); },
   };
 }

@@ -7,6 +7,7 @@ import { buildWorld } from './world.js';
 import { loadHorseModel, createHorseView, createDust } from './horses.js';
 import { createDirector } from './director.js';
 import { setupLook } from './look.js';
+import { dressCourse } from './dressing.js';
 
 const params = new URLSearchParams(location.search);
 const $ = (id) => document.getElementById(id);
@@ -23,6 +24,7 @@ const look = setupLook(renderer, scene, camera, params.get('quality') || 'high')
 const track = makeTrack(TRACK);
 const world = buildWorld(scene, track);
 const director = createDirector(camera, track);
+const dressing = dressCourse(world, track);
 const dust = createDust(scene, ART.dustPerHorse, HORSES.length);
 
 let race, views = [], seed = Number(params.get('seed')) || (Date.now() % 100000), paused = false, acc = 0, resultsShown = false;
@@ -121,6 +123,8 @@ function frame(dt, draw = true) {
   const pk = director.update(race.state, paused ? 0 : dt);
   // The sun's shadow box follows the action.
   look.follow(pk.mid.x, pk.mid.z);
+  const toGo = track.raceLength - race.state.order[0].prog;
+  dressing.tick(performance.now() / 1000, race.state.order[0].finished ? 0.6 : Math.max(0, Math.min(1, 1 - toGo / 450)));
   syncViews(paused ? 0 : dt);
   if (!draw) return;
   updateHud();

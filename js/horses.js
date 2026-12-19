@@ -160,36 +160,47 @@ export function createHorseView(base, h, idx) {
   return { group, mixer, jockey, update, idx, gaits };
 }
 
-// Dust kicked up behind each runner. One shared Points cloud.
+// Dust kicked up behind each runner: a soft cloud plus small dirt clods thrown off the hooves.
 export function createDust(scene, perHorse, count) {
-  const n = perHorse * count;
+  const cloud = particles(scene, perHorse * count, { size: 2.6, alpha: 0.24, tint: new THREE.Color(ART.dirt).lerp(new THREE.Color('#e8d8c0'), 0.25), fade: 0.7, sprite: dustSprite() });
+  const clods = particles(scene, perHorse * count * 2, { size: 0.22, alpha: 0.95, tint: new THREE.Color(ART.dirt).multiplyScalar(0.55), fade: 1.6, gravity: 9.8, sprite: dustSprite(true) });
+  function emit(x, z, hx, hz, speed) {
+    const j = () => (Math.random() - 0.5);
+    cloud.emit(x - hx * 1.4 + j() * 0.8, 0.25, z - hz * 1.4 + j() * 0.8, -hx * speed * 0.12 + j(), 0.6 + Math.random() * 0.8, -hz * speed * 0.12 + j());
+    for (let k = 0; k < 2; k++) {
+      clods.emit(x - hx * 0.9 + j() * 0.6, 0.15, z - hz * 0.9 + j() * 0.6, -hx * speed * (0.25 + Math.random() * 0.2) + j() * 1.5, 1.5 + Math.random() * 2.5, -hz * speed * (0.25 + Math.random() * 0.2) + j() * 1.5);
+    }
+  }
+  function update(dt) { cloud.update(dt); clods.update(dt); }
+  return { emit, update };
+}
+
+function particles(scene, n, o) {
   const geo = new THREE.BufferGeometry();
   const pos = new Float32Array(n * 3), col = new Float32Array(n * 4);
   geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
   geo.setAttribute('color', new THREE.BufferAttribute(col, 4));
-  const mat = new THREE.PointsMaterial({ size: 2.4, map: dustSprite(), vertexColors: true, transparent: true, depthWrite: false, sizeAttenuation: true });
+  const mat = new THREE.PointsMaterial({ size: o.size, map: o.sprite, vertexColors: true, transparent: true, depthWrite: false, sizeAttenuation: true });
   const points = new THREE.Points(geo, mat); points.frustumCulled = false; scene.add(points);
   const life = new Float32Array(n), vel = new Float32Array(n * 3);
   let cursor = 0;
-  const tint = new THREE.Color(ART.dirt).lerp(new THREE.Color('#e8d8c0'), 0.2);
-  function emit(x, z, hx, hz, speed) {
-    const i = cursor; cursor = (cursor + 1) % n;
-    pos[i * 3] = x - hx * 1.4 + (Math.random() - 0.5) * 0.8;
-    pos[i * 3 + 1] = 0.25;
-    pos[i * 3 + 2] = z - hz * 1.4 + (Math.random() - 0.5) * 0.8;
-    vel[i * 3] = -hx * speed * 0.12 + (Math.random() - 0.5); vel[i * 3 + 1] = 0.6 + Math.random() * 0.8; vel[i * 3 + 2] = -hz * speed * 0.12 + (Math.random() - 0.5);
-    life[i] = 1;
-  }
-  function update(dt) {
-    for (let i = 0; i < n; i++) {
-      if (life[i] <= 0) { col[i * 4 + 3] = 0; continue; }
-      life[i] -= dt * 0.7;
-      pos[i * 3] += vel[i * 3] * dt; pos[i * 3 + 1] += vel[i * 3 + 1] * dt; pos[i * 3 + 2] += vel[i * 3 + 2] * dt;
-      vel[i * 3 + 1] *= 0.97;
-      col[i * 4] = tint.r; col[i * 4 + 1] = tint.g; col[i * 4 + 2] = tint.b;
-      col[i * 4 + 3] = Math.pow(Math.max(0, life[i]), 1.5) * 0.22;
-    }
-    geo.attributes.position.needsUpdate = true; geo.attributes.color.needsUpdate = true;
-  }
-  return { emit, update };
+  return {
+    emit(x, y, z, vx, vy, vz) {
+      const i = cursor; cursor = (cursor + 1) % n;
+      pos[i * 3] = x; pos[i * 3 + 1] = y; pos[i * 3 + 2] = z;
+      vel[i * 3] = vx; vel[i * 3 + 1] = vy; vel[i * 3 + 2] = vz; life[i] = 1;
+    },
+    update(dt) {
+      for (let i = 0; i < n; i++) {
+        if (life[i] <= 0) { col[i * 4 + 3] = 0; continue; }
+        life[i] -= dt * o.fade;
+        pos[i * 3] += vel[i * 3] * dt; pos[i * 3 + 1] += vel[i * 3 + 1] * dt; pos[i * 3 + 2] += vel[i * 3 + 2] * dt;
+        if (o.gravity) { vel[i * 3 + 1] -= o.gravity * dt; if (pos[i * 3 + 1] < 0.03) { pos[i * 3 + 1] = 0.03; vel[i * 3] *= 0.3; vel[i * 3 + 1] = 0; vel[i * 3 + 2] *= 0.3; } }
+        else vel[i * 3 + 1] *= 0.97;
+        col[i * 4] = o.tint.r; col[i * 4 + 1] = o.tint.g; col[i * 4 + 2] = o.tint.b;
+        col[i * 4 + 3] = Math.pow(Math.max(0, life[i]), 1.5) * o.alpha;
+      }
+      geo.attributes.position.needsUpdate = true; geo.attributes.color.needsUpdate = true;
+    },
+  };
 }

@@ -3,6 +3,19 @@ import * as THREE from 'three';
 import { ART } from './data.js';
 import { dirtTexture, grassTexture, crowdTexture, horizonTexture, makeTote, normalFromCanvas, boardTexture } from './textures.js';
 import { makeRng } from './rng.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+
+// A leafy crown: three lumpy blobs merged, so trees read as trees, not gems.
+function treeCrown() {
+  const rng = makeRng(77), parts = [];
+  for (const [x, y, z, r] of [[0, 0.4, 0, 2.3], [1.3, -0.4, 0.5, 1.7], [-1.1, -0.2, -0.6, 1.8], [0.2, -0.6, 1.2, 1.5]]) {
+    const g = new THREE.IcosahedronGeometry(r, 2);
+    const p = g.getAttribute('position');
+    for (let i = 0; i < p.count; i++) { const k = 1 + (rng.next() - 0.5) * 0.18; p.setXYZ(i, p.getX(i) * k + x, p.getY(i) * k + y, p.getZ(i) * k + z); }
+    parts.push(g);
+  }
+  const m = mergeGeometries(parts); m.computeVertexNormals(); return m;
+}
 
 export function buildWorld(scene, track) {
   const world = new THREE.Group(); scene.add(world);
@@ -23,21 +36,24 @@ export function buildWorld(scene, track) {
 
   // Track ribbon, sampled every 2 m along the rail.
   const dTex = dirtTexture(ART.dirt);
-  const seg = Math.ceil(track.lap / 2), pos = [], uv = [], idx = [];
+  const seg = Math.ceil(track.lap / 2), pos = [], uv = [], idx = [], cols = [];
   for (let i = 0; i <= seg; i++) {
     const s = (i / seg) * track.lap;
     for (const [k, d] of [[0, -1.2], [1, W + 1.2]]) {
       const p = track.place(s, d);
       pos.push(p.x, 0, p.z); uv.push(k * W / 10, s / 10);
+      const vary = 0.94 + 0.06 * Math.sin(s / 37) * Math.sin(s / 13 + 1);
+      cols.push(vary * (k ? 1.04 : 0.9), vary * (k ? 1.03 : 0.88), vary * (k ? 1.0 : 0.85));
     }
     if (i < seg) { const a = i * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
   }
   const tg = new THREE.BufferGeometry();
   tg.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   tg.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  tg.setAttribute('color', new THREE.Float32BufferAttribute(cols, 3));
   tg.setIndex(idx); tg.computeVertexNormals();
   const dNorm = normalFromCanvas(dTex.userData.canvas, 3);
-  const trackMesh = new THREE.Mesh(tg, new THREE.MeshStandardMaterial({ map: dTex, normalMap: dNorm, normalScale: new THREE.Vector2(1.2, 1.2), roughness: 0.96 }));
+  const trackMesh = new THREE.Mesh(tg, new THREE.MeshStandardMaterial({ map: dTex, vertexColors: true, normalMap: dNorm, normalScale: new THREE.Vector2(1.2, 1.2), roughness: 0.96 }));
   trackMesh.receiveShadow = true; world.add(trackMesh);
 
   // Rails: a white tube on posts, inner and outer.
@@ -122,15 +138,9 @@ export function buildWorld(scene, track) {
     slope.position.set(0, 8, 13); stand.add(slope);
     // Back wall, roof and columns.
     const back = new THREE.Mesh(new THREE.BoxGeometry(len, 24, 2), new THREE.MeshStandardMaterial({ color: '#5a5f68', roughness: 1 })); back.position.set(0, 12, 27); stand.add(back);
-    const roofMat = new THREE.MeshStandardMaterial({ color: '#2d5a3d', roughness: 0.6 });
-    const roof = new THREE.Mesh(new THREE.BoxGeometry(len + 4, 0.8, 22), roofMat); roof.position.set(0, 24, 17); roof.rotation.x = -0.08; roof.castShadow = true; stand.add(roof);
-    const fascia = new THREE.Mesh(new THREE.BoxGeometry(len + 4, 2.2, 0.5), new THREE.MeshStandardMaterial({ color: '#f2efe6' }));
-    fascia.position.set(0, 24.4, 6); stand.add(fascia);
-    for (let x = -len / 2 + 6; x < len / 2; x += 24) {
-      const col = new THREE.Mesh(new THREE.BoxGeometry(0.6, 24, 0.6), concrete); col.position.set(x, 12, 7); col.castShadow = true; stand.add(col);
-    }
+    // The roof and its trusses are added in dressing.js over both tiers.
     // Ends.
-    for (const sx of [-1, 1]) { const end = new THREE.Mesh(new THREE.BoxGeometry(2, 24, 30), concrete); end.position.set(sx * len / 2, 12, 13); stand.add(end); }
+    for (const sx of [-1, 1]) { const end = new THREE.Mesh(new THREE.BoxGeometry(2, 37, 34), concrete); end.position.set(sx * len / 2, 18.5, 17); stand.add(end); }
     // Lawn crowd in front of the stand: little standing people.
     const rng = makeRng(5);
     const n = 700;
@@ -147,6 +157,7 @@ export function buildWorld(scene, track) {
       heads.setColorAt(i, col.set(skins[(rng.next() * skins.length) | 0]));
     }
     ppl.castShadow = true; stand.add(ppl, heads);
+    world.userData.stand = { group: stand, len, crowd: [ppl, heads] };
   }
 
   // Infield: pond, tote board, trees and flower beds.
@@ -172,9 +183,9 @@ export function buildWorld(scene, track) {
       if (p.z > track.R + W && Math.abs(p.x - (-track.L / 2 + track.finishS - 85)) < 175) continue; // keep the stand clear
       addTree(p.x, p.z, rng.range(0.9, 1.6));
     }
-    const tMat = new THREE.MeshStandardMaterial({ color: '#5b4330' }), cMat = new THREE.MeshStandardMaterial({ color: '#2f6b2a', roughness: 1, flatShading: true });
+    const tMat = new THREE.MeshStandardMaterial({ color: '#5b4330' }), cMat = new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.95 });
     const tI = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.25, 0.35, 3, 6), tMat, trunks.length);
-    const cI = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(2.6, 0), cMat, crowns.length);
+    const cI = new THREE.InstancedMesh(treeCrown(), cMat, crowns.length);
     const m = new THREE.Matrix4(), q = new THREE.Quaternion(), sv = new THREE.Vector3(), pv = new THREE.Vector3(), col = new THREE.Color();
     trunks.forEach(([x, z, s], i) => { tI.setMatrixAt(i, m.compose(pv.set(x, 1.5 * s, z), q.identity(), sv.set(s, s, s))); });
     crowns.forEach(([x, z, s], i) => {
