@@ -8,8 +8,10 @@ import { loadHorseModel, createHorseView, createDust } from './horses.js';
 import { createDirector } from './director.js';
 import { setupLook } from './look.js';
 import { dressCourse } from './dressing.js';
+import { createRecorder, createCaller, marginText, finishMargin } from './broadcast.js';
 
 const params = new URLSearchParams(location.search);
+const replayOn = params.get('replay') !== '0';
 const $ = (id) => document.getElementById(id);
 
 const canvas = $('view');
@@ -27,6 +29,10 @@ const director = createDirector(camera, track);
 const dressing = dressCourse(world, track);
 const dust = createDust(scene, ART.dustPerHorse, HORSES.length);
 
+const recorder = createRecorder(HORSES.length, 14, SIM.dt);
+const caller = createCaller(TRACK.raceLength);
+// phase: live -> replay (slow motion of the finish) -> photo (finish-line still) -> results -> next race.
+let phase = 'live', phaseT = 0, replayT = 0, display = null, callTimer = 0;
 let race, views = [], seed = Number(params.get('seed')) || (Date.now() % 100000), paused = false, acc = 0, resultsShown = false;
 
 function resize() {
@@ -53,6 +59,7 @@ const tagEls = HORSES.map((h, i) => {
 function newRace(s) {
   seed = s; race = createRace(track, HORSES, seed, SIM);
   resultsShown = false; $('results').hidden = true;
+  recorder.clear(); caller.reset(); setPhase('live'); say('');
   world.userData.gate.visible = true;
   director.reset();
   const u = new URL(location.href); u.searchParams.set('seed', seed); history.replaceState(null, '', u);
@@ -65,23 +72,22 @@ function showResults(st) {
     const gap = r.place === 1 ? fmt(r.finishTime) : `+${(r.finishTime - st.runners.find((x) => x.place === 1).finishTime).toFixed(2)}`;
     return `<div class="row"><span class="p">${r.place}</span><span class="n" style="background:${CLOTH[r.id]};color:${r.id === 1 || r.id === 3 ? '#111' : '#fff'}">${r.id + 1}</span><span class="nm">${r.name}</span><span class="tm">${gap}</span></div>`;
   }).join('');
-  $('results').innerHTML = `<h2>RESULT</h2>${rows}`; $('results').hidden = false;
+  $('results').innerHTML = `<h2>RESULT</h2>${rows}<div id="next"></div>`; $('results').hidden = false;
 }
 
 const tmpV = new THREE.Vector3();
 let lastToteDraw = -1;
 
-function syncViews(dt) {
-  const st = race.state;
+function syncViews(dt, runners) {
   for (const v of views) {
-    const r = st.runners[v.idx];
+    const r = runners[v.idx];
     const p = track.place(r.s, r.d);
     v.group.position.set(p.x, 0, p.z);
     v.group.rotation.y = Math.atan2(p.hx, p.hz);
     v.group.rotation.z = p.curve ? -0.05 * Math.min(1, r.speed / 15) : 0; // lean into the turn
     // Leg speed follows ground speed; standing horses idle in the first frame.
-    v.update(r.speed, dt);
-    if (r.speed > 6 && Math.random() < dt * r.speed * 0.9) dust.emit(p.x, p.z, p.hx, p.hz, r.speed);
+    v.update(r.speed, phase === 'photo' ? 0 : dt);
+    if (phase !== 'photo' && r.speed > 6 && Math.random() < dt * r.speed * 0.9) dust.emit(p.x, p.z, p.hx, p.hz, r.speed);
   }
   dust.update(dt);
 }
@@ -101,7 +107,7 @@ function updateHud() {
     world.userData.tote.draw(st.order.map((r) => r.id), CLOTH, fmt(lead.finished ? lead.finishTime : st.t));
   }
   // Name tags only on the closer shots, to keep the frame clean.
-  const showTags = ['side', 'head', 'finish'].includes(director.shot) && !lead.finished;
+  const showTags = phase === 'live' && ['side', 'head', 'finish'].includes(director.shot) && !lead.finished;
   for (const v of views) {
     const el = tagEls[v.idx];
     if (!showTags) { el.style.display = 'none'; continue; }
@@ -110,22 +116,78 @@ function updateHud() {
     el.style.display = on ? 'block' : 'none';
     if (on) { el.style.left = `${(tmpV.x * 0.5 + 0.5) * window.innerWidth}px`; el.style.top = `${(-tmpV.y * 0.5 + 0.5) * window.innerHeight}px`; }
   }
-  if (st.done && !resultsShown && st.t - st.doneAt > 1.5) { resultsShown = true; showResults(st); }
+  if (phase === 'results' && !resultsShown) { resultsShown = true; showResults(st); }
+  if (phase === 'results' && $('next')) $('next').textContent = `Next race in ${Math.max(0, Math.ceil(12 - phaseT))}  ·  press R for a new one now`;
+  if (phase === 'photo') {
+    const w = winner(), s2 = second();
+    $('photo').innerHTML = `<b>PHOTO FINISH</b><span>${w.id + 1} ${w.name} wins by ${marginText(finishMargin(w, s2, track.raceLength))}</span>`;
+  }
+}
+
+function setPhase(p) {
+  phase = p; phaseT = 0;
+  document.body.classList.toggle('replay', p === 'replay');
+  document.body.classList.toggle('photo', p === 'photo');
+  for (const post of world.userData.finishPosts || []) post.visible = p !== 'photo'; // keep the line camera's view clear
+  if (p === 'replay') { const w = winner(); replayT = w.finishTime - 5.5; stinger(); }
+  if (p === 'photo') stinger();
+}
+function winner() { return race.state.runners.find((r) => r.place === 1); }
+function second() { return race.state.runners.find((r) => r.place === 2); }
+
+let sayTimer = 0;
+function say(text) { const el = $('call'); if (!text) { el.classList.remove('on'); return; } el.textContent = text; el.classList.add('on'); sayTimer = 6; }
+function stinger() { const el = $('stinger'); el.classList.remove('go'); void el.offsetWidth; el.classList.add('go'); }
+
+const camTmp = new THREE.Vector3();
+// Manual cameras for the replay and the photo.
+function replayCamera(runners) {
+  const w = winner(), r = runners[w.id];
+  const p = track.place(r.s, r.d);
+  const a = track.place(r.s + 3, -9);
+  camera.position.lerp(camTmp.set(a.x, 1.7, a.z), phaseT < 0.05 ? 1 : 0.08);
+  camera.lookAt(p.x + p.hx * 2, 1.3, p.z + p.hz * 2);
+  if (camera.fov !== 30) { camera.fov = 30; camera.updateProjectionMatrix(); }
+  return p;
+}
+function photoCamera() {
+  const a = track.place(track.finishS, -7), b = track.place(track.finishS, track.width * 0.35);
+  camera.position.set(a.x, 1.5, a.z); camera.lookAt(b.x, 1.1, b.z);
+  if (camera.fov !== 24) { camera.fov = 24; camera.updateProjectionMatrix(); }
+  return b;
 }
 
 function frame(dt, draw = true) {
-  if (!paused) {
+  const live = !paused;
+  if (live) {
     acc += dt;
-    while (acc >= SIM.dt) { race.step(SIM.dt); acc -= SIM.dt; }
+    while (acc >= SIM.dt) {
+      race.step(SIM.dt); acc -= SIM.dt;
+      if (!race.state.done || race.state.t - race.state.doneAt < 1) recorder.push(race.state.t, race.state.runners);
+    }
     if (race.state.t > 4 && director.shot !== 'gate') world.userData.gate.visible = false; // the gate is towed away off camera
-    if (race.state.done && race.state.t - race.state.doneAt > SIM.runOut) newRace((seed * 7 + 13) % 100000);
+    phaseT += dt;
+    const line = caller.update(race.state); if (line) say(line);
+    sayTimer -= dt; if (sayTimer < 0 && phase === 'live' && !race.state.order[0].finished) say('');
+    if (phase === 'live' && race.state.done && race.state.t - race.state.doneAt > 1) setPhase(replayOn ? 'replay' : 'results');
+    else if (phase === 'replay') { replayT += dt * 0.35; if (replayT > winner().finishTime + 0.9) setPhase('photo'); }
+    else if (phase === 'photo' && phaseT > 4.5) setPhase('results');
+    else if (phase === 'results' && phaseT > 12) newRace((seed * 7 + 13) % 100000);
   }
-  const pk = director.update(race.state, paused ? 0 : dt);
+  let focus;
+  if (phase === 'replay' || phase === 'photo') {
+    display = recorder.at(phase === 'photo' ? winner().finishTime : replayT);
+    focus = phase === 'photo' ? photoCamera() : replayCamera(display);
+  } else {
+    display = race.state.runners;
+    const pk = director.update(race.state, paused ? 0 : dt);
+    focus = pk.mid;
+  }
   // The sun's shadow box follows the action.
-  look.follow(pk.mid.x, pk.mid.z);
+  look.follow(focus.x, focus.z);
   const toGo = track.raceLength - race.state.order[0].prog;
   dressing.tick(performance.now() / 1000, race.state.order[0].finished ? 0.6 : Math.max(0, Math.min(1, 1 - toGo / 450)));
-  syncViews(paused ? 0 : dt);
+  syncViews(paused ? 0 : (phase === 'replay' ? dt * 0.35 : dt), display);
   if (!draw) return;
   updateHud();
   look.render();
@@ -151,7 +213,7 @@ canvas.addEventListener('click', () => director.next());
 
 // Test hooks: fast-forward and inspect without the DOM driving anything.
 window.__race = {
-  get state() { return race.state; }, director, get fps() { return fps; },
+  get state() { return race.state; }, director, get fps() { return fps; }, get phase() { return phase; },
   advance(seconds, step = 1 / 30) { for (let t = 0; t < seconds; t += step) frame(step, false); frame(0.0001); },
   shot(name) { director.auto = false; director.cut(name); frame(0.001); },
   renderer,
