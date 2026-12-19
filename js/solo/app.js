@@ -11,6 +11,7 @@ import { playMinigame } from './minigames.js';
 import { runRaceView } from './race-view.js';
 import * as sfx from './sfx.js';
 import * as stage3d from './stage3d.js';
+import { createTogether } from './together.js';
 
 const KEY = 'stable-manager.solo';
 const params = new URLSearchParams(location.search);
@@ -139,6 +140,7 @@ function stableScreen() {
     ${S.roomForFoal(st) ? '<button class="sm-btn turf" id="foal"><span>+ New foal</span></button>' : ''}
     <button class="sm-btn ${ready.length ? 'ghost' : 'red pulse'}" id="next"><span>Next day ›</span></button>
     <p class="note center">${ready.length ? `${ready.map((h) => esc(h.name)).join(', ')} still ${ready.length > 1 ? 'have' : 'has'} things to do today.` : 'Everyone is done for today.'}</p>
+    <button class="sm-btn blue rn-entry" id="night"><span>📺 Race night with friends</span></button>
     <div class="row2"><button class="sm-btn ghost" id="codes"><span>Horse codes</span></button>
     ${ret.length ? `<button class="sm-btn ghost" id="paddock"><span>Retired (${ret.length})</span></button>` : ''}</div>`);
   fillThumbs('[data-pic]', (el) => S.byId(st, Number(el.dataset.pic)));
@@ -146,6 +148,7 @@ function stableScreen() {
   const f = $('#foal'); if (f) f.onclick = () => { sfx.play('tap'); pickFoal(); };
   const p = $('#paddock'); if (p) p.onclick = () => { sfx.play('tap'); paddock(); };
   $('#codes').onclick = () => { sfx.play('tap'); importScreen(); };
+  $('#night').onclick = () => { sfx.play('tap'); together.joinScreen(params.get('join') || ''); };
   $('#next').onclick = () => goNextDay(null);
 }
 
@@ -379,6 +382,9 @@ function paddock() {
   on('.card', (el) => codeScreen(S.byId(st, Number(el.dataset.id))));
 }
 
+// Race night: the phone as the reins for a race on the TV (js/solo/together.js).
+const together = createTogether({ app, getStable: () => st, save, screen, esc, toast, stableScreen, fillThumbs, record });
+
 // ---------- start ----------
 document.body.classList.add('sm-bg');
 window.addEventListener('pointerdown', sfx.unlock, { once: false, passive: true });
@@ -387,8 +393,9 @@ if (params.has('reset')) { localStorage.removeItem(KEY); st = null; }
 if (!st) welcome();
 else {
   if (st.dropped && st.dropped.length) toast(`Could not read ${st.dropped.length} horse(s) from the save`);
-  st.horses.length ? stableScreen() : pickFoal();
+  if (params.get('join') && S.active(st).length) together.joinScreen(params.get('join'));
+  else st.horses.length ? stableScreen() : pickFoal();
 }
 window.__solo = window.__solo || {};
 Object.defineProperty(window.__solo, 'stable', { get: () => st, configurable: true });
-Object.assign(window.__solo, { save, go: { stableScreen, horseScreen } });
+Object.assign(window.__solo, { save, together, go: { stableScreen, horseScreen } });
