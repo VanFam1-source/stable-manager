@@ -31,14 +31,14 @@ export const SIM = {
 // Eight look-test runners. Names, coats and silks are placeholders, all original.
 // coat: body colour. mane: mane, tail and lower legs. face: muzzle (white = blaze look).
 export const HORSES = [
-  { name: 'Midnight Ledger', coat: '#2a1a12', mane: '#0d0806', face: '#3a2a20', silks: '#d6283a', cap: '#ffffff', pattern: 'sash',   sleeve: '#ffffff' },
-  { name: 'Copper Kettle',   coat: '#8a3b16', mane: '#2b1208', face: '#f2ece2', silks: '#1f5fd1', cap: '#ffd23c', pattern: 'hoops',  sleeve: '#ffd23c' },
-  { name: 'Lake Effect',     coat: '#8c8f94', mane: '#3c3e42', face: '#b8bbc0', silks: '#22a35a', cap: '#22a35a', pattern: 'plain',  sleeve: '#ffffff' },
-  { name: 'Deep Dish',       coat: '#5a2a14', mane: '#140805', face: '#5a2a14', silks: '#f5c518', cap: '#111111', pattern: 'diamond',sleeve: '#111111' },
-  { name: 'Clark Street',   coat: '#b0662c', mane: '#e8d6b0', face: '#f2ece2', silks: '#ffffff', cap: '#d6283a', pattern: 'star',   sleeve: '#d6283a' },
-  { name: 'Night Shift',     coat: '#141110', mane: '#060504', face: '#141110', silks: '#7a2fbf', cap: '#ffffff', pattern: 'hoops',  sleeve: '#7a2fbf' },
-  { name: 'Lakeshore Drive', coat: '#6b3a1e', mane: '#1a0c06', face: '#f2ece2', silks: '#ff7a1a', cap: '#1f5fd1', pattern: 'sash',   sleeve: '#1f5fd1' },
-  { name: 'Snow Route',      coat: '#d8d4cc', mane: '#9a958c', face: '#e8e4dc', silks: '#e83e8c', cap: '#e83e8c', pattern: 'plain',  sleeve: '#111111' },
+  { name: 'Midnight Ledger', coat: '#2a1a12', mane: '#0d0806', face: '#3a2a20', silks: '#d6283a', cap: '#ffffff', pattern: 'sash',   sleeve: '#ffffff', marks: { face: 1, socks: [0, 0, 0, 0.2] } },
+  { name: 'Copper Kettle',   coat: '#8a3b16', mane: '#2b1208', face: '#f2ece2', silks: '#1f5fd1', cap: '#ffd23c', pattern: 'hoops',  sleeve: '#ffd23c', marks: { face: 3, socks: [0.25, 0.25, 0, 0] } },
+  { name: 'Lake Effect',     coat: '#8c8f94', mane: '#3c3e42', face: '#b8bbc0', silks: '#22a35a', cap: '#22a35a', pattern: 'plain',  sleeve: '#ffffff', marks: { face: 0, socks: [0, 0, 0, 0] } },
+  { name: 'Deep Dish',       coat: '#5a2a14', mane: '#140805', face: '#5a2a14', silks: '#f5c518', cap: '#111111', pattern: 'diamond',sleeve: '#111111', marks: { face: 2, socks: [0, 0.18, 0.3, 0] } },
+  { name: 'Clark Street',   coat: '#b0662c', mane: '#e8d6b0', face: '#f2ece2', silks: '#ffffff', cap: '#d6283a', pattern: 'star',   sleeve: '#d6283a', marks: { face: 3, socks: [0.4, 0.4, 0.4, 0.4] } },
+  { name: 'Night Shift',     coat: '#141110', mane: '#060504', face: '#141110', silks: '#7a2fbf', cap: '#ffffff', pattern: 'hoops',  sleeve: '#7a2fbf', marks: { face: 1, socks: [0, 0, 0, 0] } },
+  { name: 'Lakeshore Drive', coat: '#6b3a1e', mane: '#1a0c06', face: '#f2ece2', silks: '#ff7a1a', cap: '#1f5fd1', pattern: 'sash',   sleeve: '#1f5fd1', marks: { face: 2, socks: [0, 0, 0.22, 0.22] } },
+  { name: 'Snow Route',      coat: '#d8d4cc', mane: '#9a958c', face: '#e8e4dc', silks: '#e83e8c', cap: '#e83e8c', pattern: 'plain',  sleeve: '#111111', marks: { face: 0, socks: [0, 0, 0, 0] } },
 ];
 
 // Saddle cloth colours by post position (our own scheme).
@@ -53,6 +53,7 @@ export const ART = {
     { clip: 'canter', speed: 7, stride: 4.2 },
     { clip: 'gallop', speed: 12, stride: 6.6 },
   ],
+  coatGain: 1.8,        // GUESS lift on coat colour, since the grey texture darkens it
   saddleY: 1.66,        // GUESS jockey seat height above the ground, metres
   saddleZ: -0.05,        // GUESS seat position along the horse (+ is toward the head)
   clothHalfWidth: 0.28,

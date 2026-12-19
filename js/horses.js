@@ -13,19 +13,44 @@ export async function loadHorseModel(url) {
   return { scene: gltf.scene, clips };
 }
 
-// Multiply the grey coat texture by the coat colour, but keep pale texels (blaze, socks) white.
-// Same patch as viewer/viewer.js tintCoat().
-function tintCoat(material, hex) {
-  material.color.set(hex);
+// Coat shader patch. The grey coat texture is multiplied by the coat colour (lifted by
+// ART.coatGain so darker coats don't go black), pale texels stay white, and white markings
+// are painted from the model's rest pose: a face marking and up to four socks.
+// marks: { face: 0 none | 1 star | 2 stripe | 3 blaze, socks: [FL, FR, HL, HR] heights in metres }.
+function tintCoat(material, hex, marks = {}) {
+  material.color.set(hex).multiplyScalar(ART.coatGain);
+  const socks = marks.socks || [0, 0, 0, 0];
+  const uniforms = {
+    uFace: { value: marks.face || 0 },
+    uSocks: { value: new THREE.Vector4(...socks) },
+  };
   material.onBeforeCompile = (sh) => {
-    sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', `
+    Object.assign(sh.uniforms, uniforms);
+    sh.vertexShader = sh.vertexShader
+      .replace('#include <common>', '#include <common>\nvarying vec3 vRest;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvRest = position;');
+    sh.fragmentShader = sh.fragmentShader
+      .replace('#include <common>', '#include <common>\nvarying vec3 vRest; uniform float uFace; uniform vec4 uSocks;')
+      .replace('#include <map_fragment>', `
       #ifdef USE_MAP
         vec4 sampledDiffuseColor = texture2D( map, vMapUv );
         float marking = smoothstep( 0.78, 0.92, sampledDiffuseColor.r );
-        diffuseColor.rgb = mix( diffuseColor.rgb * sampledDiffuseColor.rgb, sampledDiffuseColor.rgb, marking );
+        vec3 coat = min( diffuseColor.rgb * sampledDiffuseColor.rgb, vec3( 1.0 ) );
+        // Socks: lower legs, chosen per leg by side (x) and end (z).
+        float sockH = vRest.z > 0.0 ? ( vRest.x > 0.0 ? uSocks.x : uSocks.y ) : ( vRest.x > 0.0 ? uSocks.z : uSocks.w );
+        marking = max( marking, ( 1.0 - smoothstep( sockH - 0.04, sockH + 0.02, vRest.y ) ) * step( 0.09, vRest.y ) ); // hooves stay dark
+        // Face: a narrow strip down the front of the head.
+        if ( uFace > 0.5 && vRest.z > 1.2 && vRest.y > 1.35 ) {
+          float w = uFace < 1.5 ? 0.035 : ( uFace < 2.5 ? 0.025 : 0.06 );
+          float top = uFace < 1.5 ? 1.88 : 2.02;
+          float bot = uFace < 1.5 ? 1.8 : 1.45;
+          float m = ( 1.0 - smoothstep( w, w + 0.015, abs( vRest.x ) ) ) * step( bot, vRest.y ) * step( vRest.y, top );
+          marking = max( marking, m );
+        }
+        diffuseColor.rgb = mix( coat, vec3( 0.93, 0.92, 0.89 ), marking );
       #endif`);
   };
-  material.customProgramCacheKey = () => 'coat-tint';
+  material.customProgramCacheKey = () => 'coat-tint-2';
   material.needsUpdate = true;
 }
 
@@ -72,8 +97,8 @@ export function createHorseView(base, h, idx) {
     o.frustumCulled = false; // skinned bounds don't follow the animation
     const mats = [].concat(o.material).map((m) => {
       const c = m.clone();
-      if (c.name === 'Coat') { tintCoat(c, h.coat); c.roughness = 0.55; }
-      if (c.name === 'ManeTail') { c.color.set(h.mane); c.alphaTest = 0.4; c.transparent = false; c.side = THREE.DoubleSide; }
+      if (c.name === 'Coat') { tintCoat(c, h.coat, h.marks); c.roughness = 0.5; }
+      if (c.name === 'ManeTail') { c.color.set(h.mane).multiplyScalar(ART.coatGain); c.alphaTest = 0.4; c.transparent = false; c.side = THREE.DoubleSide; }
       return c;
     });
     o.material = Array.isArray(o.material) ? mats : mats[0];
