@@ -51,7 +51,7 @@ const before = await page.evaluate(() => JSON.parse(JSON.stringify(window.__solo
 await page.waitForSelector('.race'); await shot('08-card');
 await click('.race');
 await page.waitForSelector('#rvWhipBtn');
-await page.waitForTimeout(3600); // countdown
+await page.waitForFunction(() => window.__solo.race && window.__solo.race.state.t > 0.3, null, { timeout: 60000 }); // after the countdown
 const whip = page.locator('#rvWhipBtn'), hold = page.locator('#rvHold');
 for (let i = 0; i < 4; i++) { await whip.tap(); await page.waitForTimeout(150); }
 await shot('09-race-early');
