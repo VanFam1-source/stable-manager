@@ -10,6 +10,12 @@ Rebuilds `assets/models/racehorse.glb` from the CC0 source in Blender (tested wi
 `tex/` and `out/` resolve next to the folder holding these scripts (I ran them from a scratch `horse-lab/scripts/` folder). Gait timing and leg swing live in `gaits.py`.
 Reshape amounts can be overridden with env vars: `LEG_STRETCH`, `LEG_SLIM`, `BODY_W`, `HEAD`, `NECK_W` (or `NO_RESHAPE=1`).
 
+## Hooves stay planted
+During stance each hoof slides straight back along the ground at the gait's ground speed, so one clip
+loop covers exactly one stride: walk 1.8 m, trot 2.8 m, canter 4.2 m, gallop 6.6 m (the `stride` values
+in `js/data.js` ART.gaits). Set `timeScale = speed / (stride / clipDuration)` and the hooves won't skate.
+`measure_stride.py` prints the hoof track per clip.
+
 ## Two files
 - `racehorse.glb`: the horse alone (build with `NO_JOCKEY=1`). For the stable screen.
 - `racehorse_jockey.glb`: the same horse plus jockey, whip, tack and reins, all on one skeleton, so every clip moves the rider too. For racing.

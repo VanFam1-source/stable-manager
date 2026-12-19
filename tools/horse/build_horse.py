@@ -203,6 +203,43 @@ WITH_JOCKEY = os.environ.get('NO_JOCKEY') != '1'
 rider = jockey.build(arm, body, select_only) if WITH_JOCKEY else None
 
 # ---------- 5. animation ----------
+# Hoof planting: during stance each hoof slides back in a straight line on the ground at the
+# gait's ground speed (stride / clip length), so the game can match leg speed to run speed.
+LEGS = {'Front_L': ('FrontForearm_L', 'FrontCannon_L', -1), 'Front_R': ('FrontForearm_R', 'FrontCannon_R', -1),
+        'Hind_L': ('HindGaskin_L', 'HindCannon_L', 1), 'Hind_R': ('HindGaskin_R', 'HindCannon_R', 1)}
+def _two_bone(root, target, l1, l2, pole):
+    d = target - root; dist = min(d.length, l1 + l2 - 1e-4); dn = d.normalized()
+    a = (l1 * l1 - l2 * l2 + dist * dist) / (2 * dist); h = math.sqrt(max(l1 * l1 - a * a, 0))
+    side = pole - dn * pole.dot(dn); side.normalize()
+    return root + dn * a + side * h, root + dn * dist
+def _place(pb, head, tail):
+    R0 = pb.bone.matrix_local.to_3x3(); q = R0.col[1].normalized().rotation_difference((tail - head).normalized())
+    M = (q.to_matrix() @ R0).to_4x4(); M.translation = head; pb.matrix = M
+def plant_hooves(pose, clip):
+    duty, stride = pose['duty'], pose['stride']
+    travel = stride * duty
+    bpy.context.view_layer.update()
+    pbs = arm.pose.bones
+    for leg, (b1, b2, pole_y) in LEGS.items():
+        lp = pose['legs'][leg]
+        if lp < duty: w, s = 1.0, lp / duty                       # stance
+        elif lp > 1 - 0.15: w, s = gaits.ease((lp - (1 - 0.15)) / 0.15), 0.0   # reaching for the next strike
+        elif lp < duty + 0.18: w, s = 1 - gaits.ease((lp - duty) / 0.18), 1.0  # lifting off
+        else: continue
+        p1, p2 = pbs[b1], pbs[b2]
+        rest_hoof = p2.bone.tail_local
+        target = Vector((rest_hoof.x, rest_hoof.y - travel / 2 + travel * s, rest_hoof.z))
+        fk = (p1.rotation_quaternion.copy(), p2.rotation_quaternion.copy())
+        root = p1.head.copy()
+        l1 = (p1.bone.tail_local - p1.bone.head_local).length; l2 = (p2.bone.tail_local - p2.bone.head_local).length
+        knee, end = _two_bone(root, target, l1, l2, Vector((0, pole_y, 0)))
+        _place(p1, root, knee); bpy.context.view_layer.update()
+        _place(p2, knee, end); bpy.context.view_layer.update()
+        ik = (p1.rotation_quaternion.copy(), p2.rotation_quaternion.copy())
+        p1.rotation_quaternion = fk[0].slerp(ik[0], w); p2.rotation_quaternion = fk[1].slerp(ik[1], w)
+        p1.location = Vector(); p2.location = Vector()
+    bpy.context.view_layer.update()
+
 arm.rotation_mode = 'QUATERNION'
 for pb in arm.pose.bones:
     for c in list(pb.constraints): pb.constraints.remove(c)  # leftover target-less IK
@@ -220,12 +257,15 @@ for clip in gaits.CLIPS:
             rest = pb.bone.matrix_local.to_3x3()
             ang = pose['rot'].get(pb.name, (0, 0, 0))  # armature-space euler (x pitch, y roll, z yaw)
             q_arm = (Quaternion((0, 0, 1), ang[2]) @ Quaternion((0, 1, 0), ang[1]) @ Quaternion((1, 0, 0), ang[0]))
-            q_loc = (rest.inverted() @ q_arm.to_matrix() @ rest).to_quaternion()
-            pb.rotation_quaternion = q_loc
-            pb.keyframe_insert('rotation_quaternion', frame=f + 1)
+            pb.rotation_quaternion = (rest.inverted() @ q_arm.to_matrix() @ rest).to_quaternion()
             if pb.name == 'Root':
                 pb.location = rest.inverted() @ Vector(pose['root_loc'])
-                pb.keyframe_insert('location', frame=f + 1)
+        if 'legs' in pose and os.environ.get('NO_FOOTLOCK') != '1':
+            plant_hooves(pose, clip)
+        for pb in arm.pose.bones:
+            if pb.name.startswith('J_'): continue
+            pb.keyframe_insert('rotation_quaternion', frame=f + 1)
+            if pb.name == 'Root': pb.keyframe_insert('location', frame=f + 1)
         if rider:
             bpy.context.view_layer.update()
             for jn in jockey.pose(arm, rider, clip['name'], (f % n) / n, pose, clip.get('gait', clip['name'])):

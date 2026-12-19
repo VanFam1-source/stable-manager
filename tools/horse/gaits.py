@@ -30,13 +30,13 @@ def hind(name_side, lp, g):
 
 # Footfall offsets (phase at hoof strike) per leg: LH, RH, LF, RF
 GAITS = {
-    'walk':   dict(seconds=1.10, duty=0.62, offs=(0.0, 0.5, 0.25, 0.75), ffwd=0.30, fback=0.30, fflex=0.55,
+    'walk':   dict(seconds=1.10, stride=1.8, duty=0.62, offs=(0.0, 0.5, 0.25, 0.75), ffwd=0.30, fback=0.30, fflex=0.55,
                    hfwd=0.28, hback=0.30, hflex=0.5, bob=0.012, bobs=2, pitch=0.015, neck=0.07, necks=2, tail=0.1),
-    'trot':   dict(seconds=0.70, duty=0.45, offs=(0.0, 0.5, 0.5, 0.0), ffwd=0.42, fback=0.38, fflex=0.85,
+    'trot':   dict(seconds=0.70, stride=2.8, duty=0.42, offs=(0.0, 0.5, 0.5, 0.0), ffwd=0.42, fback=0.38, fflex=0.85,
                    hfwd=0.40, hback=0.40, hflex=0.75, bob=0.035, bobs=2, pitch=0.01, neck=0.03, necks=2, tail=0.3),
-    'canter': dict(seconds=0.60, duty=0.40, offs=(0.0, 0.25, 0.25, 0.5), ffwd=0.55, fback=0.48, fflex=0.95,
+    'canter': dict(seconds=0.60, stride=4.2, duty=0.30, offs=(0.0, 0.25, 0.25, 0.5), ffwd=0.55, fback=0.48, fflex=0.95,
                    hfwd=0.52, hback=0.55, hflex=0.85, bob=0.05, bobs=1, pitch=0.05, neck=0.10, necks=1, tail=0.45),
-    'gallop': dict(seconds=0.44, duty=0.33, offs=(0.0, 0.11, 0.36, 0.47), ffwd=0.72, fback=0.62, fflex=0.95,
+    'gallop': dict(seconds=0.44, stride=6.6, duty=0.22, offs=(0.0, 0.11, 0.36, 0.47), ffwd=0.72, fback=0.62, fflex=0.95,
                    hfwd=0.65, hback=0.72, hflex=1.0, bob=0.06, bobs=1, pitch=0.07, neck=0.14, necks=1, tail=0.6),
 }
 
@@ -60,7 +60,8 @@ def pose(clip, p):
     rot['TailBase'] = (g['tail'], 0, 0.06 * math.sin(TAU * p))
     rot['Tail'] = (0.4 * g['tail'] + 0.08 * math.sin(TAU * p * g['necks'] + 1.0), 0, 0.08 * math.sin(TAU * p + 0.7))
     rot['Ear_L'] = (-0.15, 0, 0); rot['Ear_R'] = (-0.15, 0, 0)
-    return {'rot': rot, 'root_loc': (0, 0, bob)}
+    legs = {'Hind_L': lh, 'Hind_R': rh, 'Front_L': lf, 'Front_R': rf}
+    return {'rot': rot, 'root_loc': (0, 0, bob), 'legs': legs, 'duty': g['duty'], 'stride': g['stride']}
 
 def idle(p):
     w = TAU * p
