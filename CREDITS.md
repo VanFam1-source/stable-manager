@@ -19,3 +19,6 @@ trot, canter and gallop animations procedurally. Our changes are released under 
 ## Fonts
 `assets/fonts/`: Russo One (Jovanny Lemonad) and Barlow Condensed (The Barlow Project Authors), both SIL Open
 Font License 1.1, taken from the @fontsource npm packages. Licence texts sit beside the font files.
+
+## Starting gate (`assets/models/starting_gate.glb`)
+Made from scratch by script in Blender for this project (`tools/props/gate.py`). No outside assets.
