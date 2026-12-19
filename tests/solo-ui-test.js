@@ -9,7 +9,7 @@ const { chromium, devices } = require('playwright');
 const out = process.argv[2] || 'tests/out/solo';
 const fs = await import('node:fs'); fs.mkdirSync(out, { recursive: true });
 const server = await serve(8125);
-const browser = await chromium.launch();
+const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 const ctx = await browser.newContext({ ...devices['iPhone 13'] });
 const page = await ctx.newPage();
 const errors = [];
@@ -24,6 +24,8 @@ await page.goto('http://localhost:8125/play/?reset&speed=12');
 await shot('01-welcome');
 await page.fill('#owner', 'Test Barn');
 await click('#start');
+await page.waitForSelector('.thumb3d', { timeout: 30000 }).catch(() => fail('3D thumbnails did not show'));
+await page.waitForTimeout(600);
 await shot('02-foals');
 await click('.card');
 await page.fill('#nm', 'Deep Dish Dreams');
@@ -31,10 +33,12 @@ await click('#main');
 await shot('03-name');
 await click('#ok');
 await page.waitForSelector('[data-step="feed"]');
+await page.waitForSelector('.stage.is3d', { timeout: 30000 }).catch(() => fail('3D paddock did not show'));
+await page.waitForTimeout(1500);
 await shot('04-horse');
 
 // Feed
-await click('[data-step="feed"]'); await shot('05-feed'); await click('.pick'); await shot('05b-fed');
+await click('[data-step="feed"]'); await shot('05-feed'); await click('.pick'); await page.waitForTimeout(1500); await shot('05b-fed');
 // Train: play one real minigame frame for the screenshot, then score it automatically.
 await click('[data-step="train"]'); await shot('06-train');
 await page.evaluate(() => { window.__solo.autoScore = 0.82; });
@@ -58,7 +62,7 @@ if (!(panel.whips >= 4)) fail(`whip taps did not reach the sim (${panel.whips})`
 await page.waitForSelector('#talk', { timeout: 60000 });
 await shot('11-results');
 await click('#talk'); await shot('12-talk');
-await click('[data-o="Pat"]'); await shot('13-reaction');
+await click('[data-o="Pat"]'); await page.waitForTimeout(1200); await shot('13-reaction');
 await click('#stable'); await click('.card');
 const after = await page.evaluate(() => window.__solo.stable.horses[0]);
 if (after.career.starts !== before.career.starts + 1) fail('race not recorded');
@@ -79,6 +83,7 @@ await click('#add');
 const back = await page.evaluate(() => window.__solo.stable.horses[0]);
 if (!back || back.name !== 'Deep Dish Dreams' || back.career.starts !== 1) fail('code did not bring the horse back');
 await click('[data-step="next"]');
+await page.waitForTimeout(800);
 const day = await page.evaluate(() => window.__solo.stable.day);
 if (day !== 2) fail('next day did not advance');
 await shot('15-stable-day2');

@@ -17,7 +17,7 @@ export async function loadHorseModel(url) {
 // ART.coatGain so darker coats don't go black), pale texels stay white, and white markings
 // are painted from the model's rest pose: a face marking and up to four socks.
 // marks: { face: 0 none | 1 star | 2 stripe | 3 blaze, socks: [FL, FR, HL, HR] heights in metres }.
-function tintCoat(material, hex, marks = {}) {
+export function tintCoat(material, hex, marks = {}) {
   material.color.set(hex).multiplyScalar(ART.coatGain);
   const socks = marks.socks || [0, 0, 0, 0];
   const uniforms = {

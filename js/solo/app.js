@@ -10,6 +10,7 @@ import { portrait } from './draw.js';
 import { playMinigame } from './minigames.js';
 import { runRaceView } from './race-view.js';
 import * as sfx from './sfx.js';
+import * as stage3d from './stage3d.js';
 
 const KEY = 'stable-manager.solo';
 const params = new URLSearchParams(location.search);
@@ -84,10 +85,29 @@ function stage(h, { bubble = '', rider = true, plate = true } = {}) {
   return `<div class="stage" data-stage="${h.id}">${bubble ? `<div class="bubble sm-pop">${esc(bubble)}</div>` : ''}
     ${plate ? `<div class="nameplate"><span class="sm-title">${esc(h.name)}</span><small>${h.sex} · ${h.look.coat} · ${h.genes.temperament}</small></div>` : ''}</div>`;
 }
-function fillStages(rider = true) {
-  app.querySelectorAll('[data-stage]').forEach((el) => {
-    const h = S.byId(st, Number(el.dataset.stage)) || el._horse;
-    if (h) el.appendChild(portrait(h, 260, 190, rider));
+// Fill the stage: a 2D stand-in at once, then the 3D paddock when the model has loaded.
+// state: what the horse is doing ('idle', 'eat', 'love', 'meh', 'dislike', 'sleep', 'proud').
+function fillStages(rider = true, state = 'idle', horse = null) {
+  const el = app.querySelector('[data-stage]');
+  if (!el) return;
+  const h = horse || S.byId(st, Number(el.dataset.stage));
+  if (!h) return;
+  if (!stage3d.ready()) el.appendChild(portrait(h, 260, 190, rider));
+  if (no3d) return;
+  stage3d.mount(el, h, state).then((ok) => { if (ok) el.classList.add('is3d'); });
+}
+const no3d = params.has('no3d');
+// List thumbnails: 2D at once, swapped for a 3D still when ready.
+function fillThumbs(sel, find) {
+  app.querySelectorAll(sel).forEach((el) => {
+    const h = find(el); if (!h) return;
+    el.appendChild(portrait(h, 104, 78));
+    if (no3d) return;
+    stage3d.thumb(h, 208, 156).then((url) => {
+      if (!el.isConnected) return;
+      const img = new Image(); img.src = url; img.width = 104; img.height = 78; img.className = 'thumb3d';
+      el.replaceChildren(img);
+    }).catch(() => {});
   });
 }
 
@@ -121,7 +141,7 @@ function stableScreen() {
     <p class="note center">${ready.length ? `${ready.map((h) => esc(h.name)).join(', ')} still ${ready.length > 1 ? 'have' : 'has'} things to do today.` : 'Everyone is done for today.'}</p>
     <div class="row2"><button class="sm-btn ghost" id="codes"><span>Horse codes</span></button>
     ${ret.length ? `<button class="sm-btn ghost" id="paddock"><span>Retired (${ret.length})</span></button>` : ''}</div>`);
-  app.querySelectorAll('[data-pic]').forEach((el) => el.appendChild(portrait(S.byId(st, Number(el.dataset.pic)), 104, 78)));
+  fillThumbs('[data-pic]', (el) => S.byId(st, Number(el.dataset.pic)));
   on('.card', (el) => horseScreen(Number(el.dataset.id)));
   const f = $('#foal'); if (f) f.onclick = () => { sfx.play('tap'); pickFoal(); };
   const p = $('#paddock'); if (p) p.onclick = () => { sfx.play('tap'); paddock(); };
@@ -139,7 +159,7 @@ function pickFoal() {
     <button class="sm-btn ghost" id="codes"><span>Bring in a horse code</span></button>`,
   st.horses.length ? stableScreen : null);
   $('#codes').onclick = () => { sfx.play('tap'); importScreen(); };
-  app.querySelectorAll('[data-fi]').forEach((el) => el.appendChild(portrait(foals[Number(el.dataset.fi)], 104, 78)));
+  fillThumbs('[data-fi]', (el) => foals[Number(el.dataset.fi)]);
   on('.card', (el) => nameFoal(foals[Number(el.dataset.i)]));
 }
 
@@ -152,7 +172,7 @@ function nameFoal(h) {
         <button class="swatch" id="main" style="background:${SILK_COLORS[h.look.silks.main]}"></button>
         <button class="swatch" id="acc" style="background:${SILK_COLORS[h.look.silks.accent]}"></button></div>
       <button class="sm-btn red" id="ok"><span>Welcome home</span></button>`, pickFoal);
-    const el = $('[data-stage]'); el.appendChild(portrait(h, 260, 190, true));
+    fillStages(true, 'idle', h);
     const keepName = () => { h.name = $('#nm').value; };
     const cyc = (fn) => () => { sfx.play('tap'); keepName(); fn(); h.rev++; draw(); };
     $('#pat').onclick = cyc(() => { h.look.silks.pattern = SILK_PATTERNS[(SILK_PATTERNS.indexOf(h.look.silks.pattern) + 1) % SILK_PATTERNS.length]; });
@@ -162,13 +182,13 @@ function nameFoal(h) {
       const name = cleanName($('#nm').value);
       if (!name) return toast('Give your foal a name');
       if (st.horses.some((x) => x.name.toLowerCase() === name.toLowerCase())) return toast('You already have a horse with that name');
-      h.rev = 0; S.addHorse(st, h, name); save(); sfx.play('fanfare'); toast(`${name} has arrived!`); horseScreen(h.id);
+      h.rev = 0; S.addHorse(st, h, name); save(); sfx.play('fanfare'); toast(`${name} has arrived!`); horseScreen(h.id, '', 'proud');
     };
   };
   draw();
 }
 
-function horseScreen(id, bubble = '') {
+function horseScreen(id, bubble = '', mood = 'idle') {
   const h = S.byId(st, id); const d = S.todayOf(st, id);
   const style = care.runningStyle(h);
   const step = nextStep(h);
@@ -195,7 +215,7 @@ function horseScreen(id, bubble = '') {
     <div class="row2"><button class="sm-btn ghost" id="code"><span>Horse code</span></button>
       ${care.canRetire(h) ? '<button class="sm-btn ghost" id="retire"><span>Retire</span></button>' : ''}</div>`,
   stableScreen);
-  fillStages(true);
+  fillStages(true, mood);
   on('[data-step]', (el) => {
     const k = el.dataset.step;
     if (k === 'feed') feedScreen(h); else if (k === 'train') trainScreen(h); else if (k === 'race') raceCardScreen(h); else goNextDay(h);
@@ -219,7 +239,8 @@ function feedScreen(h) {
     const r = care.feed(h, el.dataset.f, st.pantry);
     S.todayOf(st, h.id).fed = true; touch(h); save();
     sfx.play(r.favorite ? 'love' : 'eat');
-    horseScreen(h.id, r.favorite ? `♥ Loves ${r.food}!` : `Munch munch. ${r.food}.`);
+    horseScreen(h.id, r.favorite ? `♥ Loves ${r.food}!` : `Munch munch. ${r.food}.`, 'eat');
+    if (r.favorite) setTimeout(() => stage3d.react('love'), 3300);
   });
 }
 
@@ -230,7 +251,7 @@ function trainScreen(h) {
   () => horseScreen(h.id));
   on('.pick', async (el) => {
     const id = el.dataset.t;
-    if (id === 'rest') { care.rest(h); S.todayOf(st, h.id).trained = true; touch(h); save(); sfx.play('love'); return horseScreen(h.id, 'Zzz... a lovely lazy day.'); }
+    if (id === 'rest') { care.rest(h); S.todayOf(st, h.id).trained = true; touch(h); save(); sfx.play('love'); return horseScreen(h.id, 'Zzz... a lovely lazy day.', 'sleep'); }
     app.innerHTML = '<div id="mg" class="sm-enter"></div>';
     const score = await playMinigame(id, $('#mg'), h);
     const r = care.train(h, id, score, S.rngFor(st, `train-${id}`, h.id));
@@ -300,7 +321,7 @@ function talkScreen(h, good) {
   screen('After the race', `${stage(h, { plate: false })}
     <p class="center big">${esc(h.name)} is back at the barn, ${good ? 'head held high' : 'blowing hard'}.</p><p class="center note">What do you say?</p>
     <div class="talk">${TALK.options.map((o, i) => `<button class="sm-btn ${['turf', 'blue', 'red', 'ghost'][i]}" data-o="${o}"><span>${o}</span></button>`).join('')}</div>`);
-  fillStages(false);
+  fillStages(false, good ? 'idle' : 'meh');
   on('[data-o]', (el) => {
     const r = care.talk(h, el.dataset.o, good, S.rngFor(st, 'talk', h.id));
     S.todayOf(st, h.id).talked = true; touch(h); save();
@@ -311,7 +332,7 @@ function talkScreen(h, good) {
       ${retired ? '<button class="sm-btn red pulse" id="stable"><span>Back to the stable ›</span></button>'
         : `<button class="sm-btn red pulse" id="next"><span>Next day ›</span></button><button class="sm-btn ghost" id="stable"><span>Stable</span></button>`}
       <p class="note center">Tip: copy ${esc(h.name)}'s horse code now and then. It's your backup.</p>`);
-    fillStages(false);
+    fillStages(false, { love: 'love', like: 'love', meh: 'meh', dislike: 'dislike' }[r.kind]);
     const n = $('#next'); if (n) n.onclick = () => goNextDay(h);
     $('#stable').onclick = () => { sfx.play('tap'); stableScreen(); };
   });
@@ -354,7 +375,7 @@ function paddock() {
     ${ret.map((h) => `<button class="card sm-panel" data-id="${h.id}"><span class="pic" data-pic="${h.id}"></span><span class="body"><b>${esc(h.name)}</b>
       <small>${h.sex} · ${record(h)}</small><small>${money(h.career.earnings)}${titleNames(h).length ? ` · 🏆 ${titleNames(h).length}` : ''}</small></span></button>`).join('')}`,
   stableScreen);
-  app.querySelectorAll('[data-pic]').forEach((el) => el.appendChild(portrait(S.byId(st, Number(el.dataset.pic)), 104, 78)));
+  fillThumbs('[data-pic]', (el) => S.byId(st, Number(el.dataset.pic)));
   on('.card', (el) => codeScreen(S.byId(st, Number(el.dataset.id))));
 }
 
