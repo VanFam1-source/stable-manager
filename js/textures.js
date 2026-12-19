@@ -123,8 +123,9 @@ export function silksTexture(h) {
   return tex(c);
 }
 
-export function dustSprite() {
+export function dustSprite(hard = false) {
   const [c, g] = canvas(64, 64);
+  if (hard) { g.fillStyle = '#fff'; g.beginPath(); g.arc(32, 32, 26, 0, Math.PI * 2); g.fill(); return new THREE.CanvasTexture(c); }
   const grd = g.createRadialGradient(32, 32, 2, 32, 32, 31);
   grd.addColorStop(0, 'rgba(255,255,255,0.9)'); grd.addColorStop(0.5, 'rgba(255,255,255,0.35)'); grd.addColorStop(1, 'rgba(255,255,255,0)');
   g.fillStyle = grd; g.fillRect(0, 0, 64, 64);
