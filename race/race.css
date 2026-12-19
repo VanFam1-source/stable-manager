@@ -26,3 +26,30 @@ html, body { margin: 0; height: 100%; background: #000; overflow: hidden; font-f
 .row .tm { font-family: "Courier New", monospace; font-weight: bold; }
 #loading { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 4vh; background: #0b2619; color: #e9c46a; }
 #help { position: fixed; bottom: 1.4vh; right: 2vw; font: bold 1.4vh Arial, sans-serif; opacity: 0.5; }
+
+/* Race call ticker */
+#call { position: absolute; left: 50%; bottom: 6vh; transform: translate(-50%, 2vh); max-width: 70vw; padding: 1.1vh 2vw; border-radius: 0.8vh;
+  background: linear-gradient(180deg, rgba(20,48,34,0.92), rgba(8,20,14,0.92)); border-left: 0.6vh solid #e9c46a; box-shadow: 0 0.6vh 1.6vh rgba(0,0,0,0.35);
+  font: bold 2.4vh Arial, sans-serif; opacity: 0; transition: opacity 0.4s, transform 0.4s; text-align: center; }
+#call.on { opacity: 1; transform: translate(-50%, 0); }
+/* Replay: letterbox and a corner bug */
+body::before, body::after { content: ''; position: fixed; left: 0; right: 0; height: 0; background: #000; transition: height 0.5s; z-index: 1; pointer-events: none; }
+body::before { top: 0; } body::after { bottom: 0; }
+body.replay::before, body.replay::after, body.photo::before, body.photo::after { height: 9vh; }
+body.replay #topbar, body.photo #topbar, body.replay #call, body.photo #call { opacity: 0; }
+#bug { position: absolute; top: 11vh; left: 3vw; z-index: 2; font-size: 2.6vh; letter-spacing: 0.3em; color: #e9c46a; padding: 0.6vh 1.2vw; border: 0.3vh solid #e9c46a; border-radius: 0.6vh; background: rgba(0,0,0,0.5); display: none; }
+body.replay #bug { display: block; animation: blink 1.2s infinite; }
+@keyframes blink { 50% { opacity: 0.4; } }
+/* Photo finish: grainy black and white with a caption */
+body.photo #view { filter: grayscale(1) contrast(1.35) brightness(1.05); }
+#photo { position: absolute; bottom: 11vh; left: 50%; transform: translateX(-50%); z-index: 2; display: none; text-align: center; }
+body.photo #photo { display: block; }
+#photo b { display: block; font-size: 4vh; letter-spacing: 0.25em; color: #fff; text-shadow: 0 0.4vh 0 #000; }
+#photo span { display: block; margin-top: 0.8vh; font: bold 2.6vh Arial, sans-serif; color: #e9c46a; text-shadow: 0 0.3vh 0 #000; }
+/* Stinger wipe between broadcast segments */
+#stinger { position: fixed; inset: 0; z-index: 3; pointer-events: none; transform: translateX(-110%);
+  background: linear-gradient(100deg, transparent 0 8%, #0b2619 8% 92%, transparent 92%); display: flex; align-items: center; justify-content: center; }
+#stinger span { color: #e9c46a; font-size: 6vh; letter-spacing: 0.15em; }
+#stinger.go { animation: wipe 0.9s ease-in-out; }
+@keyframes wipe { 0% { transform: translateX(-110%); } 40%, 60% { transform: translateX(0); } 100% { transform: translateX(110%); } }
+#next { margin-top: 1.2vh; font: bold 1.8vh Arial, sans-serif; color: #e9c46a; text-align: center; }

@@ -26,6 +26,18 @@ for (const [cam, at] of shots) {
   await page.waitForTimeout(150);
   await page.screenshot({ path: `${out}/${String(at).padStart(3, '0')}-${cam}.png` });
 }
+// Broadcast segments after the finish: slow-motion replay, then the photo-finish still.
+for (const want of ['replay', 'photo', 'results']) {
+  for (let i = 0; i < 80; i++) {
+    if ((await page.evaluate(() => window.__race.phase)) === want) break;
+    await page.evaluate(() => window.__race.advance(0.5));
+  }
+  const ph = await page.evaluate(() => window.__race.phase);
+  if (ph !== want) { console.log(`FAIL never reached ${want} (at ${ph})`); fails++; continue; }
+  if (want === 'replay') await page.evaluate(() => window.__race.advance(6));
+  await page.waitForTimeout(700);
+  await page.screenshot({ path: `${out}/zz-${want}.png` });
+}
 const st = await page.evaluate(() => ({ done: window.__race.state.done, t: window.__race.state.t, order: window.__race.state.order.map((r) => r.name) }));
 console.log('race done', st.done, 't', st.t.toFixed(1), 'winner', st.order[0]);
 if (!st.done) { console.log('FAIL race did not finish in time'); fails++; }
