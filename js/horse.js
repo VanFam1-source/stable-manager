@@ -129,7 +129,10 @@ export function toRunner(h) {
   const mane = h.look.mane === 'flaxen' ? '#e8d6b0' : h.look.mane === 'dark' ? '#0d0806' : c.mane;
   const face = ['strip', 'blaze', 'bald'].includes(h.look.face) ? white : c.face;
   const main = SILK_COLORS[h.look.silks.main], accent = SILK_COLORS[h.look.silks.accent];
-  return { name: h.name, coat: c.coat, mane, face, silks: main, cap: accent, sleeve: accent, pattern: h.look.silks.pattern };
+  // marks: the 3D coat shader's markings (face 0 none, 1 star, 2 stripe, 3 blaze; sock heights FL FR HL HR in metres).
+  const faceMark = { none: 0, star: 1, snip: 1, strip: 2, blaze: 3, bald: 3 }[h.look.face] ?? 0;
+  const socks = [0, 1, 2, 3].map((i) => (h.look.legs & (1 << i) ? 0.18 + ((h.id >>> (i * 3)) & 3) * 0.06 : 0));
+  return { name: h.name, coat: c.coat, mane, face, silks: main, cap: accent, sleeve: accent, pattern: h.look.silks.pattern, marks: { face: faceMark, socks } };
 }
 
 // ---- random foal ----

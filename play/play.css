@@ -32,12 +32,16 @@ input:focus, textarea:focus { outline: none; box-shadow: inset 0 2px 4px rgba(0,
 textarea { font: 600 17px "Courier New", monospace; }
 
 /* stage: where the horse stands */
-.stage { position: relative; margin: 0 -14px; height: 230px; overflow: hidden;
+.stage { position: relative; margin: 0 -14px; height: 260px; overflow: hidden;
   background: linear-gradient(180deg, #2f6fd6 0%, #7fc3f0 46%, #cde9f7 58%, #3f9a3c 58.5%, #2f7f2e 100%); }
 .stage::before { content: ''; position: absolute; left: 0; right: 0; top: 50%; height: 30px;
   background: repeating-linear-gradient(90deg, #f4f1ea 0 6px, transparent 6px 70px), linear-gradient(180deg, transparent 6px, #f4f1ea 6px 10px, transparent 10px 20px, #f4f1ea 20px 24px, transparent 24px); }
 .stage::after { content: ''; position: absolute; inset: auto 0 0 0; height: 40px; background: linear-gradient(180deg, transparent, rgba(5,10,28,0.85)); }
 .stage canvas { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); }
+.stage canvas.stage3d { left: 0; top: 0; bottom: auto; transform: none; width: 100%; height: 100%; animation: sm-fade 0.4s both; }
+.stage.is3d::before { display: none; }
+@keyframes sm-fade { from { opacity: 0; } to { opacity: 1; } }
+.card .pic img { display: block; width: 104px; height: 78px; object-fit: cover; animation: sm-fade 0.3s both; }
 .stage .nameplate { position: absolute; left: 14px; bottom: 10px; z-index: 2; }
 .stage .nameplate .sm-title { font-size: 28px; }
 .stage .nameplate small { color: #fff; text-shadow: 0 1px 2px #000; }
