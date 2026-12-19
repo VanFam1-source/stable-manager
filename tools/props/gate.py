@@ -1,19 +1,21 @@
 # Starting gate with opening front doors, built by script.
-# Run: Blender -b --factory-startup --python scripts/gate.py -- out/starting_gate.glb [stalls]
-# glTF result: stalls side by side along X, centred on x = 0; horses face +Z (front doors on +Z);
+# Run: Blender -b --factory-startup --python scripts/gate.py -- out/starting_gate.glb [stalls] [pitch metres]
+# glTF result: stalls side by side along X, centred on x = 0, stall 1 at +X; horses face +Z (front doors on +Z);
 # ground at y = 0, metres. Clip "open": the front doors swing out in 0.45 s.
 import bpy, bmesh, math, os, sys
 from mathutils import Vector, Matrix
 argv = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []
 OUT = os.path.abspath(argv[0] if argv else 'out/starting_gate.glb')
 N = int(argv[1]) if len(argv) > 1 else 8
+PITCH = float(argv[2]) if len(argv) > 2 else 1.5
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(HERE)
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
 scn = bpy.context.scene; scn.render.fps = 30
 D = bpy.data
 
-SW = 1.0        # stall width, post centre to post centre
+SW = PITCH      # stall width, post centre to post centre
+# Stall numbering: stall 1 is at +X (the inside rail when the track runs counter-clockwise), stall N at -X.
 DEPTH = 3.2     # front (y = -DEPTH/2, toward -Y = forward) to back
 H = 3.05        # top beam height
 P = 0.10        # post size
@@ -105,7 +107,7 @@ for i in range(N):
     for li, loop in enumerate(pl.data.loops):
         co = pl.data.vertices[loop.vertex_index].co
         u = (co.x - (xc - 0.25)) / 0.5; v = (co.z - (H - 0.3 - 0.21)) / 0.42
-        uv.data[li].uv = ((i + u) / N, v)
+        uv.data[li].uv = ((N - 1 - i + u) / N, v)  # position i (from -X) is stall N - i
     pl.data.materials.append(M_PLATE); parts.setdefault(M_PLATE.name, []).append(pl)
 
 # join static parts into one mesh
@@ -148,7 +150,7 @@ def make_leaf(name):
 for i in range(N):
     xl, xr = x0 + i * SW + P / 2 + 0.005, x0 + (i + 1) * SW - P / 2 - 0.005
     for side, hx in (('L', xl), ('R', xr)):
-        o = make_leaf(f'Door_{i + 1}_{side}'); scn.collection.objects.link(o)
+        o = make_leaf(f'Door_{N - i}_{side}'); scn.collection.objects.link(o)
         o.parent = root; o.location = (hx, FY - 0.04, 0)
         if side == 'R': o.scale = (-1, 1, 1)   # mirrored leaf, extends toward -X
         o.rotation_mode = 'XYZ'; doors.append((o, side))

@@ -127,7 +127,7 @@ function updateHud() {
   }
 }
 
-// Modelled starting gate (Blender prop). Stalls run along its X at 1 m pitch, horses face +Z.
+// Modelled starting gate (Blender prop). Stalls run along its X at 1.5 m pitch, stall 1 at +X, horses face +Z.
 let gateMixer = null, gateOpen = null;
 async function loadGate() {
   const { GLTFLoader } = await import('three/addons/loaders/GLTFLoader.js');
@@ -142,8 +142,7 @@ async function loadGate() {
   holder.position.set(p.x, 0, p.z);
   // Face the running direction; the model's stall 1 sits at -X, which we put on the rail side.
   holder.rotation.y = Math.atan2(p.hx, p.hz);
-  g.scale.x = -1; // mirror so stall 1 is nearest the inside rail
-  g.scale.x *= SIM.laneGap / 1.0; // stretch stall pitch to our lane gap
+  g.scale.x = SIM.laneGap / 1.5; // match stall pitch to our lane gap (1 when laneGap is 1.5)
   holder.add(g);
   gateMixer = new THREE.AnimationMixer(g);
   gateOpen = gateMixer.clipAction(gltf.animations.find((a) => a.name === 'open'));
