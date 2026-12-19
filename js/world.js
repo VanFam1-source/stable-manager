@@ -115,8 +115,10 @@ export function buildWorld(scene, track) {
       const p = track.place(track.finishS, d);
       const post = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 5, 10), new THREE.MeshStandardMaterial({ color: '#ffffff' }));
       post.position.set(p.x, 2.5, p.z); post.castShadow = true; world.add(post);
+      (world.userData.finishPosts ||= []).push(post);
       const disc = new THREE.Mesh(new THREE.CylinderGeometry(0.7, 0.7, 0.08, 24), new THREE.MeshStandardMaterial({ color: '#c8242f' }));
       disc.rotation.z = Math.PI / 2; disc.position.set(p.x, 5.2, p.z); world.add(disc);
+      world.userData.finishPosts.push(disc);
     }
   }
 

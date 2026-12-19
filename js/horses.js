@@ -89,9 +89,13 @@ function buildJockey(h, idx) {
 export function createHorseView(base, h, idx) {
   const group = new THREE.Group();
   const model = cloneSkinned(base.scene);
-  let back = null;
+  let back = null, whip = null, rider = false;
+  const silksMap = silksTexture(h);
+  const clothMap = numberTexture(idx + 1, CLOTH[idx], idx === 1 || idx === 3 ? '#111' : '#fff');
   model.traverse((o) => {
     if (o.isBone && o.name === 'Back') back = o;
+    if (o.name === 'Jockey') rider = true;
+    if (o.name === 'Whip') whip = o;
     if (!o.isMesh) return;
     o.castShadow = true;
     o.frustumCulled = false; // skinned bounds don't follow the animation
@@ -99,6 +103,11 @@ export function createHorseView(base, h, idx) {
       const c = m.clone();
       if (c.name === 'Coat') { tintCoat(c, h.coat, h.marks); c.roughness = 0.5; }
       if (c.name === 'ManeTail') { c.color.set(h.mane).multiplyScalar(ART.coatGain); c.alphaTest = 0.4; c.transparent = false; c.side = THREE.DoubleSide; }
+      // Modelled jockey and tack (racehorse_jockey.glb): silks, sleeves, cap and the number cloth.
+      if (c.name === 'Silks') { c.map = silksMap; c.color.set('#ffffff'); c.roughness = 0.38; }
+      if (c.name === 'Sleeves') { c.color.set(h.sleeve); c.roughness = 0.38; }
+      if (c.name === 'Cap') { c.color.set(h.cap); c.roughness = 0.25; }
+      if (c.name === 'SaddleCloth') { c.map = clothMap; c.color.set('#ffffff'); }
       return c;
     });
     o.material = Array.isArray(o.material) ? mats : mats[0];
@@ -114,23 +123,28 @@ export function createHorseView(base, h, idx) {
     return { ...g, action, duration: action.getClip().duration };
   });
 
-  // Saddle cloth with the post number, both sides.
+  // The modelled file carries a gallop_whip clip: used in the drive to the line.
+  const whipClip = base.clips.gallop_whip;
+  const drive = whipClip ? { action: mixer.clipAction(whipClip), w: 0 } : null;
+  if (drive) { drive.action.play(); drive.action.setEffectiveWeight(0); }
+  if (whip) whip.visible = false;
+
+  // Code-built saddle cloth and jockey, only when the model has no rider of its own.
   const cloth = new THREE.MeshStandardMaterial({ map: numberTexture(idx + 1, CLOTH[idx], idx === 1 || idx === 3 ? '#111' : '#fff'), roughness: 0.8, side: THREE.DoubleSide });
   const saddle = new THREE.Group();
   for (const sx of [-1, 1]) {
     const p = new THREE.Mesh(new THREE.PlaneGeometry(0.46, 0.4), cloth);
     p.position.set(sx * ART.clothHalfWidth, -0.2, 0); p.rotation.y = sx * Math.PI / 2; saddle.add(p);
   }
-  group.add(saddle);
   const jockey = buildJockey(h, idx);
   jockey.scale.setScalar(ART.jockeyScale);
-  group.add(jockey);
+  if (!rider) group.add(saddle, jockey);
 
   const tmp = new THREE.Vector3();
   let backRest = null;
 
-  // speed in m/s; dt in seconds.
-  function update(speed, dt) {
+  // speed in m/s; dt in seconds; driving = jockey is using the whip.
+  function update(speed, dt, driving = false) {
     // Blend weights: full weight on the gait band speed sits in, fading into the next.
     let total = 0;
     for (let i = 0; i < gaits.length; i++) {
@@ -140,8 +154,18 @@ export function createHorseView(base, h, idx) {
       else if (prev && speed >= prev.speed && speed < g.speed) w = (speed - prev.speed) / (g.speed - prev.speed);
       g.w = w; total += w;
     }
+    // Crossfade the gallop into the whip gallop while driving.
+    let gallopShare = 1;
+    if (drive) {
+      drive.w += ((driving && speed > 10 ? 1 : 0) - drive.w) * Math.min(1, dt * 4);
+      const g = gaits[gaits.length - 1];
+      drive.action.setEffectiveWeight(total ? (g.w / total) * drive.w : 0);
+      drive.action.timeScale = speed / (g.stride * 2 / whipClip.duration);
+      gallopShare = 1 - drive.w;
+      if (whip) whip.visible = drive.w > 0.05 || driving;
+    }
     for (const g of gaits) {
-      g.action.setEffectiveWeight(total ? g.w / total : 0);
+      g.action.setEffectiveWeight(total ? (g.w / total) * (g === gaits[gaits.length - 1] ? gallopShare : 1) : 0);
       // Leg speed follows ground speed: one clip loop covers one stride.
       g.action.timeScale = g.stride ? Math.max(0.5, speed / (g.stride / g.duration)) : 1;
     }

@@ -54,6 +54,7 @@ export const ART = {
     { clip: 'gallop', speed: 12, stride: 6.6 },
   ],
   coatGain: 1.8,        // GUESS lift on coat colour, since the grey texture darkens it
+  whipFrom: 380,        // GUESS metres from home where jockeys go for the whip
   saddleY: 1.66,        // GUESS jockey seat height above the ground, metres
   saddleZ: -0.05,        // GUESS seat position along the horse (+ is toward the head)
   clothHalfWidth: 0.28,
