@@ -61,6 +61,7 @@ function newRace(s) {
   resultsShown = false; $('results').hidden = true;
   recorder.clear(); caller.reset(); setPhase('live'); say('');
   world.userData.gate.visible = true;
+  if (gateOpen) { gateOpen.stop(); gateOpen.reset(); gateOpen.play(); gateOpen.paused = true; }
   director.reset();
   const u = new URL(location.href); u.searchParams.set('seed', seed); history.replaceState(null, '', u);
 }
@@ -125,6 +126,29 @@ function updateHud() {
   }
 }
 
+// Modelled starting gate (Blender prop). Stalls run along its X at 1 m pitch, horses face +Z.
+let gateMixer = null, gateOpen = null;
+async function loadGate() {
+  const { GLTFLoader } = await import('three/addons/loaders/GLTFLoader.js');
+  const gltf = await new GLTFLoader().loadAsync('../assets/models/starting_gate.glb');
+  const holder = world.userData.gate;
+  holder.clear(); holder.scale.set(1, 1, 1);
+  const g = gltf.scene;
+  g.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+  // Stand it across the track at the start, centred on the eight starting lanes.
+  const centre = SIM.laneStart + SIM.laneGap * (HORSES.length - 1) / 2;
+  const p = track.place(track.startS, centre);
+  holder.position.set(p.x, 0, p.z);
+  // Face the running direction; the model's stall 1 sits at -X, which we put on the rail side.
+  holder.rotation.y = Math.atan2(p.hx, p.hz);
+  g.scale.x = -1; // mirror so stall 1 is nearest the inside rail
+  g.scale.x *= SIM.laneGap / 1.0; // stretch stall pitch to our lane gap
+  holder.add(g);
+  gateMixer = new THREE.AnimationMixer(g);
+  gateOpen = gateMixer.clipAction(gltf.animations.find((a) => a.name === 'open'));
+  gateOpen.setLoop(THREE.LoopOnce); gateOpen.clampWhenFinished = true;
+}
+
 function setPhase(p) {
   phase = p; phaseT = 0;
   document.body.classList.toggle('replay', p === 'replay');
@@ -168,6 +192,7 @@ function frame(dt, draw = true) {
     }
     if (race.state.t > 4 && director.shot !== 'gate') world.userData.gate.visible = false; // the gate is towed away off camera
     phaseT += dt;
+    if (gateMixer) { if (gateOpen.paused && race.state.t > 0.05) gateOpen.paused = false; gateMixer.update(dt); }
     const line = caller.update(race.state); if (line) say(line);
     sayTimer -= dt; if (sayTimer < 0 && phase === 'live' && !race.state.order[0].finished) say('');
     if (phase === 'live' && race.state.done && race.state.t - race.state.doneAt > 1) setPhase(replayOn ? 'replay' : 'results');
@@ -222,6 +247,7 @@ window.__race = {
 
 (async () => {
   const base = await loadHorseModel('../assets/models/racehorse_jockey.glb');
+  await loadGate().catch((e) => console.warn('gate model not loaded, keeping the box gate', e));
   views = HORSES.map((h, i) => { const v = createHorseView(base, h, i); scene.add(v.group); return v; });
   newRace(seed);
   $('loading').remove();
