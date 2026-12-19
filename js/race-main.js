@@ -12,6 +12,7 @@ import { createRecorder, createCaller, marginText, finishMargin } from './broadc
 
 const params = new URLSearchParams(location.search);
 const replayOn = params.get('replay') !== '0';
+const showFps = params.get('fps') === '1';
 const $ = (id) => document.getElementById(id);
 
 const canvas = $('view');
@@ -103,7 +104,7 @@ function updateHud() {
   const toGo = Math.max(0, track.raceLength - lead.prog);
   $('togo').textContent = lead.finished ? 'FINISH' : `${Math.ceil(toGo / 10) * 10}m`;
   $('time').textContent = fmt(lead.finished ? lead.finishTime : st.t);
-  $('shot').textContent = `CAM · ${director.shot.toUpperCase()}${director.auto ? '' : ' (manual)'}`;
+  $('shot').textContent = `CAM · ${director.shot.toUpperCase()}${director.auto ? '' : ' (manual)'}${showFps ? `  ·  ${fps.toFixed(0)} FPS` : ''}`;
   if (Math.floor(st.t * 2) !== lastToteDraw) {
     lastToteDraw = Math.floor(st.t * 2);
     world.userData.tote.draw(st.order.map((r) => r.id), CLOTH, fmt(lead.finished ? lead.finishTime : st.t));
