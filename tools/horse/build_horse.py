@@ -197,6 +197,11 @@ mod = body.modifiers.new('Armature', 'ARMATURE'); mod.object = arm
 for g in list(body.vertex_groups):
     if g.name not in arm.data.bones: body.vertex_groups.remove(g)
 
+# ---------- 4b. jockey, tack, reins ----------
+import jockey; importlib.reload(jockey)
+WITH_JOCKEY = os.environ.get('NO_JOCKEY') != '1'
+rider = jockey.build(arm, body, select_only) if WITH_JOCKEY else None
+
 # ---------- 5. animation ----------
 arm.rotation_mode = 'QUATERNION'
 for pb in arm.pose.bones:
@@ -211,6 +216,7 @@ for clip in gaits.CLIPS:
     for f in range(n + 1):
         pose = gaits.pose(clip, (f % n) / n)
         for pb in arm.pose.bones:
+            if pb.name.startswith('J_'): continue
             rest = pb.bone.matrix_local.to_3x3()
             ang = pose['rot'].get(pb.name, (0, 0, 0))  # armature-space euler (x pitch, y roll, z yaw)
             q_arm = (Quaternion((0, 0, 1), ang[2]) @ Quaternion((0, 1, 0), ang[1]) @ Quaternion((1, 0, 0), ang[0]))
@@ -220,6 +226,11 @@ for clip in gaits.CLIPS:
             if pb.name == 'Root':
                 pb.location = rest.inverted() @ Vector(pose['root_loc'])
                 pb.keyframe_insert('location', frame=f + 1)
+        if rider:
+            bpy.context.view_layer.update()
+            for jn in jockey.pose(arm, rider, clip['name'], (f % n) / n, pose, clip.get('gait', clip['name'])):
+                pbj = arm.pose.bones[jn]
+                pbj.keyframe_insert('rotation_quaternion', frame=f + 1); pbj.keyframe_insert('location', frame=f + 1)
     arm.pose.bones['Root'].location = Vector()
     print('CLIP', clip['name'], n, 'frames')
 arm.animation_data.action = D.actions['gallop']
@@ -228,7 +239,7 @@ scn.frame_start, scn.frame_end = 1, int(round(gaits.CLIPS[-1]['seconds'] * FPS))
 # ---------- 6. export ----------
 os.makedirs(os.path.dirname(OUT), exist_ok=True)
 bpy.ops.wm.save_as_mainfile(filepath=SAVE_BLEND)
-select_only([arm, body])
+select_only([arm, body] + (rider['objects'] if rider else []), arm)
 bpy.ops.export_scene.gltf(
     filepath=OUT, export_format='GLB', use_selection=True,
     export_animations=True, export_animation_mode='ACTIONS', export_force_sampling=True,

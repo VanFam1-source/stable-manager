@@ -17,8 +17,8 @@ w=bpy.data.worlds.new('w'); scn.world=w; w.use_nodes=True; w.node_tree.nodes['Ba
 sun=bpy.data.objects.new('sun',bpy.data.lights.new('sun','SUN')); sun.data.energy=4.5; sun.rotation_euler=(math.radians(50),math.radians(10),math.radians(-35)); scn.collection.objects.link(sun)
 cam=bpy.data.objects.new('cam',bpy.data.cameras.new('cam')); scn.collection.objects.link(cam); scn.camera=cam
 cam.data.lens=75; scn.view_settings.view_transform='Standard'
-target=Vector((0,0,1.25))  # glTF +Z forward becomes Blender -Y again
-pos={'side':Vector((9,0,1.5)),'three':Vector((6.6,-6.0,2.2)),'chase':Vector((1.6,7.0,2.6)),'front':Vector((1.5,-7.5,1.4))}[VIEW]
+target=Vector((0,-0.2,2.0)) if VIEW=='close' else Vector((0,0,1.25))  # glTF +Z forward becomes Blender -Y again
+pos={'side':Vector((9,0,1.5)),'three':Vector((6.6,-6.0,2.2)),'chase':Vector((1.6,7.0,2.6)),'front':Vector((1.5,-7.5,1.4)),'close':Vector((3.2,-2.2,2.6))}[VIEW]
 cam.location=pos; d=target-pos; cam.rotation_euler=d.to_track_quat('-Z','Y').to_euler()
 scn.render.engine='BLENDER_EEVEE'; scn.render.resolution_x=int(os.environ.get('RW',480)); scn.render.resolution_y=int(os.environ.get('RH',360)); scn.render.film_transparent=False
 scn.render.image_settings.file_format='PNG'

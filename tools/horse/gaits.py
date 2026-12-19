@@ -43,7 +43,8 @@ GAITS = {
 def pose(clip, p):
     if clip['name'] == 'idle':
         return idle(p)
-    g = GAITS[clip['name']]
+    reps = clip.get('strides', 1); p = (p * reps) % 1.0
+    g = GAITS[clip.get('gait', clip['name'])]
     rot = {}
     lh, rh, lf, rf = ((p - o) % 1.0 for o in g['offs'])
     rot.update(hind('L', lh, g)); rot.update(hind('R', rh, g))
@@ -81,4 +82,5 @@ CLIPS = [
     {'name': 'trot', 'seconds': GAITS['trot']['seconds']},
     {'name': 'canter', 'seconds': GAITS['canter']['seconds']},
     {'name': 'gallop', 'seconds': GAITS['gallop']['seconds']},
+    {'name': 'gallop_whip', 'gait': 'gallop', 'strides': 2, 'seconds': 2 * GAITS['gallop']['seconds']},
 ]

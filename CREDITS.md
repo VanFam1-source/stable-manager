@@ -15,3 +15,6 @@ What we changed, all by script in Blender 5.3 (`tools/horse/`): re-rooted and re
 reshaped the draft horse toward a thoroughbred (longer, finer legs, narrower body, smaller head),
 skinned the mane, tail and eyes, made a grey recolourable coat texture, and wrote the idle, walk,
 trot, canter and gallop animations procedurally. Our changes are released under the same CC0 terms.
+
+`assets/models/racehorse_jockey.glb` is that horse plus a jockey, whip, tack and reins made from scratch
+by script for this project (`tools/horse/jockey.py`). No outside assets.
