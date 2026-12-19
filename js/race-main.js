@@ -86,7 +86,8 @@ function syncViews(dt, runners) {
     v.group.rotation.y = Math.atan2(p.hx, p.hz);
     v.group.rotation.z = p.curve ? -0.05 * Math.min(1, r.speed / 15) : 0; // lean into the turn
     // Leg speed follows ground speed; standing horses idle in the first frame.
-    v.update(r.speed, phase === 'photo' ? 0 : dt);
+    const toGo = track.raceLength - (r.prog ?? race.state.runners[v.idx].prog);
+    v.update(r.speed, phase === 'photo' ? 0 : dt, toGo < ART.whipFrom && toGo > -20 && (v.idx + Math.floor(race.state.t / 3)) % 3 !== 0);
     if (phase !== 'photo' && r.speed > 6 && Math.random() < dt * r.speed * 0.9) dust.emit(p.x, p.z, p.hx, p.hz, r.speed);
   }
   dust.update(dt);
@@ -220,7 +221,7 @@ window.__race = {
 };
 
 (async () => {
-  const base = await loadHorseModel('../assets/models/racehorse.glb');
+  const base = await loadHorseModel('../assets/models/racehorse_jockey.glb');
   views = HORSES.map((h, i) => { const v = createHorseView(base, h, i); scene.add(v.group); return v; });
   newRace(seed);
   $('loading').remove();

@@ -42,13 +42,17 @@ export function tintCoat(material, hex) {
 }
 
 let mixer, actions = {}, current, coat, hair, pivot;
-const gltf = await new GLTFLoader().loadAsync('../assets/models/racehorse.glb');
+const params = new URLSearchParams(location.search);
+const MODEL = params.get('model') === 'horse' ? 'racehorse.glb' : 'racehorse_jockey.glb';
+const gltf = await new GLTFLoader().loadAsync('../assets/models/' + MODEL);
+const silks = {};
 pivot = new THREE.Group(); pivot.add(gltf.scene); scene.add(pivot);
 gltf.scene.traverse((o) => {
   if (!o.isMesh) return;
   o.castShadow = true;
   for (const m of [].concat(o.material)) {
     if (m.name === 'Coat') coat = m;
+    if (['Silks', 'Sleeves', 'Cap'].includes(m.name)) silks[m.name] = m;
     if (m.name === 'ManeTail') { hair = m; m.alphaTest = 0.4; m.transparent = false; m.side = THREE.DoubleSide; }
   }
 });
@@ -65,6 +69,14 @@ for (const [name, [c, m]] of Object.entries(COATS)) {
   b.onclick = () => { tintCoat(coat, c); hair.color.set(m); };
   coatBox.appendChild(b);
 }
+// Silks: [body, sleeves, cap]
+const SILKS = [['#c8102e', '#ffd100', '#c8102e'], ['#0b3d91', '#ffffff', '#0b3d91'], ['#006747', '#f2a900', '#f2a900'], ['#111111', '#e03c31', '#e03c31']];
+if (silks.Silks) for (const [b, sl, cp] of SILKS) {
+  const el = document.createElement('button'); el.className = 'sw'; el.title = 'silks';
+  el.style.background = `linear-gradient(90deg, ${b} 60%, ${sl} 60%)`;
+  el.onclick = () => { silks.Silks.color.set(b); silks.Sleeves.color.set(sl); silks.Cap.color.set(cp); };
+  coatBox.appendChild(el);
+}
 function play(name) {
   const next = actions[name]; if (!next || next === current) return;
   next.reset().play(); if (current) next.crossFadeFrom(current, 0.3, true);
@@ -72,7 +84,7 @@ function play(name) {
   document.querySelectorAll('#clips button').forEach((b) => b.classList.toggle('on', b.id === 'clip-' + name));
 }
 tintCoat(coat, COATS.bay[0]); hair.color.set(COATS.bay[1]);
-play(new URLSearchParams(location.search).get('clip') || 'gallop');
+play(params.get('clip') || 'gallop');
 document.getElementById('msg').textContent = 'Drag to turn';
 
 // drag to orbit
