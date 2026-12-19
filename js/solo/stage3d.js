@@ -286,3 +286,8 @@ export async function thumb(h, w = 208, hgt = 156) {
   thumbs.set(key, url);
   return url;
 }
+
+// For the drill scenes (js/solo/drill3d.js): the same renderer and horse builder, used with their own scene.
+export function shared() {
+  return { ensure, makeView, gait, bend, canvasTex, stopPaddock: stop, get renderer() { return renderer; } };
+}
