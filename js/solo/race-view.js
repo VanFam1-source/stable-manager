@@ -4,6 +4,7 @@ import { TRACK, RACE, CLOTH } from '../data.js';
 import { makeTrack } from '../track.js';
 import { createStableRace } from '../stable-race.js';
 import { drawHorse, colorsOf } from './draw.js';
+import * as sfx from './sfx.js';
 
 const ord = (n) => `${n}${n % 10 === 1 && n !== 11 ? 'st' : n % 10 === 2 && n !== 12 ? 'nd' : n % 10 === 3 && n !== 13 ? 'rd' : 'th'}`;
 const textOn = (i) => (i === 1 || i === 3 ? '#111' : '#fff');
@@ -17,10 +18,10 @@ export function runRaceView(root, { race, entries, stall, seed, speed = 1 }) {
         <div class="rv-stage"><canvas id="rvView"></canvas><canvas id="rvMap"></canvas><div id="rvMsg" class="rv-msg">Loading the gate</div></div>
         <div class="rv-panel">
           <div class="rv-bars">
-            <label>BREATH<div class="bar"><i id="rvBreath"></i></div></label>
-            <label>WHIP<div class="bar whip"><i id="rvWhip"></i></div><em id="rvZone">SWEET SPOT</em></label>
+            <label>BREATH<div class="sm-meter"><i id="rvBreath"></i></div></label>
+            <label>WHIP<div class="sm-meter hot"><i id="rvWhip"></i></div><em id="rvZone">SWEET SPOT</em></label>
           </div>
-          <div class="rv-btns"><button id="rvHold" class="hold">HOLD</button><button id="rvWhipBtn" class="whipbtn">WHIP</button></div>
+          <div class="rv-btns"><button id="rvHold" class="sm-btn blue hold"><span>HOLD</span></button><button id="rvWhipBtn" class="sm-btn red whipbtn"><span>WHIP</span></button></div>
         </div>
       </div>`;
     const $ = (id) => root.querySelector(`#${id}`);
@@ -43,7 +44,7 @@ export function runRaceView(root, { race, entries, stall, seed, speed = 1 }) {
 
     // Controls. Pointer events so a phone and a mouse both work; vibrate on a whip if allowed.
     const whipBtn = $('rvWhipBtn'), holdBtn = $('rvHold');
-    const doWhip = (e) => { e.preventDefault(); if (!started) return; const eff = rc.whip(me); whipBtn.classList.remove('hit'); void whipBtn.offsetWidth; whipBtn.classList.add('hit'); if (navigator.vibrate) navigator.vibrate(eff > 0.6 ? 25 : 8); flash = eff; };
+    const doWhip = (e) => { e.preventDefault(); if (!started) return; const eff = rc.whip(me); whipBtn.classList.remove('hit'); void whipBtn.offsetWidth; whipBtn.classList.add('hit'); sfx.vibrate(eff > 0.6 ? 25 : 8); sfx.play('whip'); flash = eff; };
     const holdOn = (e) => { e.preventDefault(); rc.hold(me, true); holdBtn.classList.add('on'); };
     const holdOff = () => { rc.hold(me, false); holdBtn.classList.remove('on'); };
     whipBtn.addEventListener('pointerdown', doWhip);
@@ -150,18 +151,22 @@ export function runRaceView(root, { race, entries, stall, seed, speed = 1 }) {
       if (!started) {
         countdown -= dt;
         msg.textContent = countdown > 2.2 ? 'In the gate' : countdown > 0 ? `${Math.ceil(countdown)}` : "They're off!";
-        if (countdown <= 0) { started = true; setTimeout(() => { msg.hidden = true; }, 700); }
+        if (countdown <= 0) { started = true; sfx.play('gate'); setTimeout(() => { msg.hidden = true; }, 700); }
       } else {
         acc += dt * speed;
         while (acc >= RACE.dt) { rc.step(RACE.dt); acc -= RACE.dt; }
       }
       draw(); hud();
       const st = rc.state;
+      const mine = st.runners[me];
+      sfx.hooves(mine.finished ? 0 : mine.speed, dt);
+      const lead = st.order[0];
+      sfx.crowd(started ? (st.done ? 0.2 : 0.25 + 0.75 * Math.max(0, 1 - (race.distance - lead.prog) / 500)) : 0.1);
       if (st.runners[me].finished && !st.done && !msg.dataset.fin) {
         msg.dataset.fin = '1'; msg.hidden = false; msg.textContent = `${ord(st.runners[me].place)}!`;
       }
       if (st.done && st.t - st.doneAt > 1.2) {
-        ended = true;
+        ended = true; sfx.crowd(0);
         window.removeEventListener('keydown', keys); window.removeEventListener('keyup', keyUp); window.removeEventListener('resize', fit);
         done(st);
         return;

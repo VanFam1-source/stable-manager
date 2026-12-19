@@ -11,6 +11,7 @@ Do not copy any existing game's name, art, data tables or look.
 - Solo loop (phone): `play/` page, `js/solo/` screens, minigames and 2D race view. `js/stable-race.js` is the real stats-driven race with whip and hold; `js/race-sim.js` is only the look test's. Design note and feature checklist: `docs/solo-loop.md`.
 - `js/horse.js` is the horse record (identity, lineage, look, genes, stats, skills, condition, career) and random foals; `js/horse-code.js` packs it into a shareable code. Design note: `docs/horse-code.md`. Only append to the lists in data.js that codes index into (coats, traits, races...); never reorder. Never edit an old code format; add a new version.
 - `js/world.js`, `js/horses.js`, `js/textures.js`, `js/director.js`, `js/race-main.js`: rendering.
+- `css/theme.css`: shared look ("night meet" arcade cabinet: navy chrome panels, gold slanted type, Russo One + Barlow Condensed). Use its sm- classes and --sm- variables for any new screen or TV overlay.
 - `race/`: the TV race view. `play/`: solo mode on the phone. `index.html` at the root is the hub.
 - Planned (not built): TV host plus phones as jockey panels, breeding, QR codes.
 
