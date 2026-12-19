@@ -34,7 +34,7 @@ mechanics; names, numbers, art, text and layout are ours.
 | Win/place/show record, earnings, G1 titles | Same kinds of record, last five finishes, titles from feature races | Yes |
 | Horse slows after about 30 races, auto-retires later | Loses a step now and then after 30 starts; must retire at 40; may retire any time after 8 | Yes |
 | Retired horses become sires and dams | Retired horses go to the paddock with their codes kept | Paddock yes, breeding next |
-| Several players in one race at the cabinet | TV hosts the race, phones are the jockey panels | Next |
+| Several players in one race at the cabinet | TV hosts the race, phones are the jockey panels (`docs/play-together.md`) | Yes |
 | Growth type | Early, steady or late developer: early horses learn faster in the first half of the career, late ones in the second | Yes (ours) |
 
 ## How a race works

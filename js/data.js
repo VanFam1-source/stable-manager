@@ -311,3 +311,25 @@ export const TALK_REACTIONS = {
   meh:  ['looks at the hay net instead', 'swishes its tail', 'stares into the distance'],
   dislike: ['pins its ears back', 'stamps a hoof', 'turns its back on you'],
 };
+
+// ---------------------------------------------------------------------------
+// Race night (play together): the TV hosts, phones ride. Used by js/party.js. All GUESS.
+// ---------------------------------------------------------------------------
+export const PARTY = {
+  maxPlayers: 4,          // GUESS riders per race (the rest of the eight stalls are computer horses)
+  codeLetters: 'ABCDEFGHJKLMNPQRSTUVWXYZ', // room code letters (no I or O, they read like 1 and 0)
+  codeLength: 4,
+  purse: 40000,           // GUESS prize money per race night race, split like any other race
+  cpuLevelGap: -2,        // GUESS computer horses sit this far from the riders' average rating
+  cpuJockey: [0.5, 0.85], // GUESS computer jockey skill range
+  countdown: 4,           // seconds of "in the gate" on the TV before the off
+  panelHz: 10,
+  pingSeconds: 2,         // phones say "still here" this often
+  quietSeconds: 7,        // a phone silent this long is treated as gone            // rider panel updates per second sent to each phone
+  resultsSeconds: 20,     // GUESS how long the TV shows results before going back to the lobby
+};
+// Race night race names. Ours; order doesn't matter (not stored in codes).
+export const PARTY_RACES = [
+  'Porch Light Cup', 'Back Forty Derby', 'Kitchen Table Classic', 'Late Show Sprint', 'Couch Cushion Stakes',
+  'Streetlight Mile', 'Last Call Handicap', 'Snack Run Trophy', 'Basement Oaks', 'Rematch Stakes',
+];

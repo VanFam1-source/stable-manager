@@ -1,0 +1,42 @@
+/* Race night on the TV: the lobby (room code, QR, riders' seats) and the bits the race overlay
+   adds for riders. Sizes in vh so it reads the same on a laptop and a big TV. */
+#lobby { position: fixed; inset: 0; z-index: 5; display: flex; flex-direction: column; padding: 4vh 4vw; gap: 3vh; overflow: hidden; }
+#lobby[hidden] { display: none; }
+.lb-head { display: flex; align-items: center; gap: 3vw; }
+.lb-brand .sm-title { font-size: 11vh; }
+.lb-brand small { display: block; margin-top: 1vh; font: 700 2.2vh var(--sm-font-text); letter-spacing: 0.4em; color: var(--sm-ink-dim); }
+.lb-race { margin-left: auto; min-width: 34vw; padding: 2vh 2vw; cursor: pointer; text-align: right; }
+.lb-race small { display: block; font: 700 1.8vh var(--sm-font-text); letter-spacing: 0.3em; color: var(--sm-gold); }
+.lb-race b { display: block; font: 5vh var(--sm-font-display); transform: skewX(var(--sm-slant)); }
+.lb-race span { font: 700 2.4vh var(--sm-font-text); letter-spacing: 0.1em; color: var(--sm-ink-dim); }
+.lb-main { flex: 1; display: flex; gap: 3vw; min-height: 0; }
+.lb-join { width: 30vh; flex: 0 0 auto; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1.4vh; padding: 3vh 2vw; text-align: center; }
+.lb-step { font: 700 1.8vh var(--sm-font-text); letter-spacing: 0.3em; color: var(--sm-gold); }
+#qr { width: 24vh; height: 24vh; background: #fff; padding: 0.6vh; border-radius: 0.6vh; }
+#qr svg { width: 100%; height: 100%; display: block; }
+.lb-url { font: 700 1.6vh var(--sm-font-text); color: var(--sm-ink-dim); word-break: break-all; }
+.lb-code { font: 9vh var(--sm-font-display); letter-spacing: 0.12em; color: #fff; text-shadow: 0 0.6vh 0 #000, 0 0 3vh rgba(66,224,255,0.6); }
+.lb-net { font: 700 1.6vh var(--sm-font-text); color: var(--sm-cyan); }
+.lb-seats { flex: 1; display: grid; grid-template-columns: 1fr 1fr; grid-auto-rows: 1fr; gap: 2.4vh 2vw; }
+.seat { display: flex; flex-direction: column; justify-content: center; padding: 2vh 2vw; transition: filter 0.3s, transform 0.3s; }
+.seat .who { font: 700 2.4vh var(--sm-font-text); letter-spacing: 0.2em; text-transform: uppercase; color: var(--sm-gold); }
+.seat .horse { font: 5.4vh var(--sm-font-display); transform: skewX(var(--sm-slant)); margin: 0.6vh 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.seat .state { font: 800 2.2vh var(--sm-font-text); letter-spacing: 0.25em; color: var(--sm-ink-dim); }
+.seat.ready { transform: translateY(-0.6vh); filter: drop-shadow(0 0 2vh rgba(47,191,85,0.55)); }
+.seat.ready .state { color: var(--sm-turf); }
+.seat.empty { opacity: 0.45; }
+.seat.empty .horse { color: var(--sm-ink-dim); }
+.seat.gone { opacity: 0.6; } .seat.gone .state { color: var(--sm-red); }
+.lb-foot { text-align: center; font: 700 2.6vh var(--sm-font-text); letter-spacing: 0.08em; color: var(--sm-ink-dim); cursor: pointer; }
+.lb-foot b { color: var(--sm-gold); font-family: var(--sm-font-display); font-weight: 400; }
+
+/* Countdown in the gate */
+#countdown { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; z-index: 4;
+  font: 16vh var(--sm-font-display); color: var(--sm-gold); text-shadow: 0 1vh 0 #3a1d00, 0 0 4vh rgba(0,0,0,0.7); transform: skewX(var(--sm-slant)); pointer-events: none; }
+#countdown[hidden] { display: none; }
+
+/* Riders stand out from the computer horses */
+.chip.mine { outline: 0.4vh solid var(--sm-gold); outline-offset: 0.2vh; }
+.tag.mine { font-size: 2vh; box-shadow: 0 0 0 0.25vh var(--sm-gold), 0 0.3vh 0 rgba(0,0,0,0.5); }
+.row.rider { background: linear-gradient(90deg, rgba(255,201,60,0.3), transparent); }
+.row .nm em { margin-left: 0.8vw; font-style: normal; font-size: 1.6vh; color: var(--sm-gold); letter-spacing: 0.1em; text-transform: uppercase; }

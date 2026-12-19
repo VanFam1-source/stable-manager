@@ -25,3 +25,12 @@ Font License 1.1, taken from the @fontsource npm packages. Licence texts sit bes
 
 ## Starting gate (`assets/models/starting_gate.glb`)
 Made from scratch by script in Blender for this project (`tools/props/gate.py`). No outside assets.
+
+## PeerJS (`vendor/peerjs/peerjs.min.js`)
+PeerJS 1.5.5, MIT License (see `vendor/peerjs/LICENSE`). Connects the phones to the TV on race
+night. By default it uses the PeerJS project's free public broker (0.peerjs.com) to introduce
+the browsers; race traffic then goes directly between them.
+
+## QR code generator (`vendor/qrcode/qrcode.js`)
+qrcode-generator 2.0.4 by Kazuhiko Arase, MIT License (notice at the top of the file). Draws the
+race night join code on the TV. "QR Code" is a registered trademark of DENSO WAVE INCORPORATED.

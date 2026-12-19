@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Stable Manager · Race Night</title>
+<link rel="stylesheet" href="../css/theme.css">
+<link rel="stylesheet" href="../race/race.css">
+<link rel="stylesheet" href="tv.css">
+<script type="importmap">
+{ "imports": { "three": "../vendor/three/three.module.js", "three/addons/": "../vendor/three/addons/" } }
+</script>
+</head>
+<body>
+<canvas id="view"></canvas>
+<div id="hud">
+  <div id="topbar">
+    <div id="title"></div>
+    <div id="order"></div>
+    <div id="clock"><div id="togo"></div><div id="time"></div></div>
+  </div>
+  <div id="names"></div>
+  <div id="shot"></div>
+  <div id="results" hidden></div>
+  <div id="call"></div>
+  <div id="bug">REPLAY</div>
+  <div id="photo"></div>
+  <div id="stinger"><span>RACE NIGHT</span></div>
+  <div id="countdown" hidden></div>
+  <div id="loading">Opening the track…</div>
+</div>
+<section id="lobby" class="sm-bg" hidden>
+  <header class="lb-head">
+    <div class="lb-brand"><span class="sm-title">RACE NIGHT</span><small>STABLE MANAGER</small></div>
+    <div class="lb-race sm-panel" id="lbRace"></div>
+  </header>
+  <div class="lb-main">
+    <div class="lb-join sm-panel">
+      <div class="lb-step">ON YOUR PHONE</div>
+      <div id="qr"></div>
+      <div class="lb-url" id="lbUrl"></div>
+      <div class="lb-step">ROOM CODE</div>
+      <div class="lb-code" id="lbCode">····</div>
+      <div class="lb-net" id="lbNet"></div>
+    </div>
+    <div class="lb-seats" id="lbSeats"></div>
+  </div>
+  <footer class="lb-foot" id="lbFoot"></footer>
+</section>
+<script type="module" src="../js/tv-main.js"></script>
+</body>
+</html>
