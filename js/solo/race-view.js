@@ -5,17 +5,18 @@ import { makeTrack } from '../track.js';
 import { createStableRace } from '../stable-race.js';
 import { drawHorse, colorsOf } from './draw.js';
 import * as sfx from './sfx.js';
+import { createRace3D } from './race3d.js';
 
 const ord = (n) => `${n}${n % 10 === 1 && n !== 11 ? 'st' : n % 10 === 2 && n !== 12 ? 'nd' : n % 10 === 3 && n !== 13 ? 'rd' : 'th'}`;
 const textOn = (i) => (i === 1 || i === 3 ? '#111' : '#fff');
 
-export function runRaceView(root, { race, entries, stall, seed, speed = 1 }) {
+export function runRaceView(root, { race, entries, stall, seed, speed = 1, use3d = true }) {
   return new Promise((done) => {
     root.innerHTML = `
       <div class="rv">
         <div class="rv-top"><div><b>${race.name}</b><small>${race.distance} m · ${race.surface} · ${race.className}</small></div>
           <div class="rv-pos"><span id="rvPos">-</span><small id="rvGo">${race.distance} m</small></div></div>
-        <div class="rv-stage"><canvas id="rvView"></canvas><canvas id="rvMap"></canvas><div id="rvMsg" class="rv-msg">Loading the gate</div></div>
+        <div class="rv-stage"><canvas id="rvView"></canvas><canvas id="rv3d" hidden></canvas><canvas id="rvMap"></canvas><div id="rvMsg" class="rv-msg">Loading the gate</div></div>
         <div class="rv-panel">
           <div class="rv-bars">
             <label>BREATH<div class="sm-meter"><i id="rvBreath"></i></div></label>
@@ -33,7 +34,9 @@ export function runRaceView(root, { race, entries, stall, seed, speed = 1 }) {
       W = stageEl.clientWidth || 360; H = stageEl.clientHeight || 240;
       view.width = W * dpr; view.height = H * dpr; view.style.width = `${W}px`; view.style.height = `${H}px`;
       map.width = 110 * dpr; map.height = 64 * dpr; map.style.width = '110px'; map.style.height = '64px';
+      if (three) { three.size(W, H); cv3.style.width = `${W}px`; cv3.style.height = `${H}px`; }
     };
+    let three = null; const cv3 = root.querySelector('#rv3d');
     fit(); window.addEventListener('resize', fit);
     const ctx = view.getContext('2d'), mctx = map.getContext('2d');
 
@@ -44,7 +47,7 @@ export function runRaceView(root, { race, entries, stall, seed, speed = 1 }) {
 
     // Controls. Pointer events so a phone and a mouse both work; vibrate on a whip if allowed.
     const whipBtn = $('rvWhipBtn'), holdBtn = $('rvHold');
-    const doWhip = (e) => { e.preventDefault(); if (!started) return; const eff = rc.whip(me); whipBtn.classList.remove('hit'); void whipBtn.offsetWidth; whipBtn.classList.add('hit'); sfx.vibrate(eff > 0.6 ? 25 : 8); sfx.play('whip'); flash = eff; };
+    const doWhip = (e) => { e.preventDefault(); if (!started) return; const eff = rc.whip(me); whipBtn.classList.remove('hit'); void whipBtn.offsetWidth; whipBtn.classList.add('hit'); sfx.vibrate(eff > 0.6 ? 25 : 8); sfx.play('whip'); flash = eff; if (three) three.whipFx(eff); };
     const holdOn = (e) => { e.preventDefault(); rc.hold(me, true); holdBtn.classList.add('on'); };
     const holdOff = () => { rc.hold(me, false); holdBtn.classList.remove('on'); };
     whipBtn.addEventListener('pointerdown', doWhip);
@@ -57,8 +60,9 @@ export function runRaceView(root, { race, entries, stall, seed, speed = 1 }) {
     let started = false, countdown = 3.2, flash = 0, acc = 0, last = performance.now(), ended = false;
     const msg = $('rvMsg');
 
-    function draw() {
+    function draw(dt) {
       const st = rc.state, r0 = st.runners[me];
+      if (three) { three.update(dt); drawMap(); return; }
       const px = W / 26;                 // pixels per metre
       const camX = r0.prog;
       const top = H * 0.36, laneS = (H * 0.5) / 14;
@@ -121,7 +125,10 @@ export function runRaceView(root, { race, entries, stall, seed, speed = 1 }) {
       }
       if (flash > 0) { ctx.fillStyle = `rgba(233,196,106,${Math.min(0.35, flash * 0.35)})`; ctx.fillRect(0, 0, W, H); flash = Math.max(0, flash - 0.08); }
 
-      // mini map
+      drawMap();
+    }
+    function drawMap() {
+      const st = rc.state;
       mctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       mctx.clearRect(0, 0, 110, 64);
       mctx.fillStyle = 'rgba(8,20,14,0.75)'; mctx.fillRect(0, 0, 110, 64);
@@ -156,7 +163,7 @@ export function runRaceView(root, { race, entries, stall, seed, speed = 1 }) {
         acc += dt * speed;
         while (acc >= RACE.dt) { rc.step(RACE.dt); acc -= RACE.dt; }
       }
-      draw(); hud();
+      draw(started ? dt * speed : dt); hud();
       const st = rc.state;
       const mine = st.runners[me];
       sfx.hooves(mine.finished ? 0 : mine.speed, dt);
@@ -166,14 +173,19 @@ export function runRaceView(root, { race, entries, stall, seed, speed = 1 }) {
         msg.dataset.fin = '1'; msg.hidden = false; msg.textContent = `${ord(st.runners[me].place)}!`;
       }
       if (st.done && st.t - st.doneAt > 1.2) {
-        ended = true; sfx.crowd(0);
+        ended = true; sfx.crowd(0); if (three) three.dispose();
         window.removeEventListener('keydown', keys); window.removeEventListener('keyup', keyUp); window.removeEventListener('resize', fit);
         done(st);
         return;
       }
       requestAnimationFrame(frame);
     }
-    requestAnimationFrame((t) => { last = t; frame(t); });
+    const begin = () => requestAnimationFrame((t) => { last = t; frame(t); });
+    if (use3d) {
+      createRace3D(cv3, track, rc, me).then((t3) => {
+        three = t3; cv3.hidden = false; view.hidden = true; fit(); begin();
+      }).catch((e) => { console.warn('3D race unavailable, using 2D', e); begin(); });
+    } else begin();
     // Test hook.
     window.__solo = Object.assign(window.__solo || {}, { race: rc });
   });
