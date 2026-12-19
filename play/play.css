@@ -126,7 +126,7 @@ p.big { font: 22px var(--sm-font-text); font-weight: 800; font-style: italic; }
 /* minigames */
 .mg-top { display: flex; justify-content: space-between; align-items: baseline; margin: 6px 0 8px; } .mg-top b { font: 24px var(--sm-font-display); color: var(--sm-gold); transform: skewX(var(--sm-slant)); }
 .mg-info { font-weight: 800; font-size: 16px; }
-.mg-cv { display: block; margin: 0 auto; touch-action: none; box-shadow: 0 0 0 3px rgba(201,210,230,0.5), 0 10px 30px rgba(0,0,0,0.5); }
+.mg-cv { display: block; touch-action: none; }
 .mg-hint { text-align: center; color: var(--sm-ink-dim); margin-top: 10px; font-size: 16px; }
 
 /* race */
@@ -150,3 +150,7 @@ p.big { font: 22px var(--sm-font-text); font-weight: 800; font-style: italic; }
 .rv-btns .hold.on { filter: brightness(1.35); transform: skewX(var(--sm-slant)) translateY(4px); box-shadow: 0 1px 0 var(--sm-blue-deep), 0 0 24px rgba(66,224,255,0.7); }
 .whipbtn.hit { animation: hit 0.15s; }
 @keyframes hit { from { transform: skewX(var(--sm-slant)) translateY(4px) scale(0.97); filter: brightness(1.5); } to { transform: skewX(var(--sm-slant)); } }
+.mg-view { position: relative; margin: 0 auto; overflow: hidden; box-shadow: 0 0 0 3px rgba(201,210,230,0.5), 0 10px 30px rgba(0,0,0,0.5); border-radius: 4px; }
+.mg-view canvas { position: absolute; left: 0; top: 0; }
+.mg-view canvas.stage3d { width: 100%; height: 100%; }
+.mg-view .mg-cv { box-shadow: none; z-index: 1; }
